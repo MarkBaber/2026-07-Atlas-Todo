@@ -1,0 +1,9 @@
+# Pinned in Phase 1. Intentional minimal surface.
+fastapi
+uvicorn[standard]
+sqlalchemy
+pydantic-settings
+anthropic
+httpx
+pytest
+schemathesis   # contract testing against openapi.yaml

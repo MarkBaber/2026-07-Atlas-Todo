@@ -1,0 +1,478 @@
+# tasks.toml — machine-readable backlog for Project Atlas
+# Mirror of docs/todo.md (tasks.toml wins on conflict). One [[task]] = one atomic agent run.
+# status: todo | doing | done | blocked. priority: low | med | high.
+# sim = completable/testable with SIM_MODE=1. design = docs/contract change only.
+
+[meta]
+version = 1
+phases = ["0-contracts", "1-backend-core", "2-todo-ingestion", "3-claude-tokens", "4-gamification", "5-frontend", "6-hardening"]
+
+[[task]]
+id = "A-01"
+phase = "0-contracts"
+priority = "high"
+status = "todo"
+design = true
+title = "Populate contracts/schemas/*.json from architecture.md section 6"
+acceptance = "Five schemas validate as JSON Schema draft 2020-12; fields and constraints match section 6."
+depends_on = []
+
+[[task]]
+id = "A-02"
+phase = "0-contracts"
+priority = "high"
+status = "todo"
+design = true
+title = "Populate contracts/openapi.yaml with all section 7 endpoints"
+acceptance = "OpenAPI 3.1 lints clean; every section 7 route present; responses reference schemas; RFC-7807 errors."
+depends_on = ["A-01"]
+
+[[task]]
+id = "A-03"
+phase = "0-contracts"
+priority = "med"
+status = "todo"
+design = true
+title = "Define ClaudeRun result schema (claude.md section 4) as contracts/schemas/claude_run_result.json"
+acceptance = "Schema covers done, failed, and needs_clarification variants including error categories."
+depends_on = []
+
+[[task]]
+id = "A-04"
+phase = "0-contracts"
+priority = "low"
+status = "todo"
+design = true
+title = "ADR-001: one-way TODO.md sync in v1"
+acceptance = "docs/adr/001-one-way-sync.md states decision, context, consequences, v2 write-back conditions."
+depends_on = []
+
+[[task]]
+id = "A-05"
+phase = "0-contracts"
+priority = "low"
+status = "todo"
+design = true
+title = "SSE event catalogue as contracts/sse-events.md"
+acceptance = "Every SSE event name and payload schema documented; matches architecture.md flows."
+depends_on = ["A-01"]
+
+[[task]]
+id = "BE-01"
+phase = "1-backend-core"
+priority = "high"
+status = "todo"
+sim = true
+title = "core/config.py via pydantic-settings"
+acceptance = "All .env.example keys typed; SIM_MODE defaults true; unit tests for defaults and overrides."
+depends_on = []
+
+[[task]]
+id = "BE-02"
+phase = "1-backend-core"
+priority = "high"
+status = "todo"
+sim = true
+title = "core/database.py engine and session factory (SQLite)"
+acceptance = "Session context manager; create_all bootstrap; DATABASE_URL respected; tests use tmp DB."
+depends_on = ["BE-01"]
+
+[[task]]
+id = "BE-03"
+phase = "1-backend-core"
+priority = "high"
+status = "todo"
+sim = true
+title = "core/models.py — all entities per architecture.md section 6"
+acceptance = "All tables, FKs (cascade project to task to run), unique keys, indexes; round-trip tests."
+depends_on = ["BE-02"]
+
+[[task]]
+id = "BE-04"
+phase = "1-backend-core"
+priority = "high"
+status = "todo"
+sim = true
+title = "core/events.py append-only event log"
+acceptance = "emit() and query(type, since); no update or delete API; tests include ordering."
+depends_on = ["BE-03"]
+
+[[task]]
+id = "BE-05"
+phase = "1-backend-core"
+priority = "med"
+status = "todo"
+sim = true
+title = "backend/main.py app factory, problem+json handler, SSE stub"
+acceptance = "App boots in SIM_MODE with no key; routers mounted; errors are RFC-7807."
+depends_on = ["BE-01"]
+
+[[task]]
+id = "BE-06"
+phase = "1-backend-core"
+priority = "med"
+status = "todo"
+sim = true
+title = "/api/projects CRUD"
+acceptance = "Contract tests pass against A-02 spec."
+depends_on = ["A-02", "BE-03", "BE-05"]
+
+[[task]]
+id = "BE-07"
+phase = "1-backend-core"
+priority = "med"
+status = "todo"
+sim = true
+title = "/api/tasks CRUD plus /complete emitting task_completed"
+acceptance = "Contract tests pass; complete is idempotent; event emitted once."
+depends_on = ["BE-06", "BE-04"]
+
+[[task]]
+id = "BE-08"
+phase = "1-backend-core"
+priority = "low"
+status = "todo"
+sim = true
+title = "/api/tags CRUD plus merge"
+acceptance = "Merge re-points associations, deletes source, is transactional; contract tests."
+depends_on = ["BE-06"]
+
+[[task]]
+id = "BE-09"
+phase = "1-backend-core"
+priority = "low"
+status = "todo"
+sim = true
+title = "FTS5 search service plus /api/search"
+acceptance = "Text, tag, combined queries; index maintained on writes; tests."
+depends_on = ["BE-07", "BE-08"]
+
+[[task]]
+id = "BE-10"
+phase = "1-backend-core"
+priority = "low"
+status = "todo"
+sim = true
+title = "Derived project progress with override"
+acceptance = "done/total computation; progress_override honored; tests include zero-task project."
+depends_on = ["BE-07"]
+
+[[task]]
+id = "TD-01"
+phase = "2-todo-ingestion"
+priority = "high"
+status = "todo"
+sim = true
+title = "Pure TODO.md parser to TodoItem DTOs"
+acceptance = "Checkboxes, heading chain, @tags, priority markers; fixture-based tests including edge cases."
+depends_on = []
+
+[[task]]
+id = "TD-02"
+phase = "2-todo-ingestion"
+priority = "med"
+status = "todo"
+sim = true
+title = "Discovery walker with exclusions and hash change detection"
+acceptance = "Depth limit; .git and node_modules skipped; unchanged files skipped; tmp-dir tests."
+depends_on = ["BE-01"]
+
+[[task]]
+id = "TD-03"
+phase = "2-todo-ingestion"
+priority = "med"
+status = "todo"
+sim = true
+title = "Sync diff engine (identity key per section 11)"
+acceptance = "new, checked, edited, removed map to correct task ops; stable across whitespace; tests."
+depends_on = ["TD-01", "BE-07"]
+
+[[task]]
+id = "TD-04"
+phase = "2-todo-ingestion"
+priority = "low"
+status = "todo"
+sim = true
+title = "Conflict detection plus /api/todo/conflicts and resolve"
+acceptance = "File-vs-local edit yields Conflict; resolve keep=file|local; contract tests."
+depends_on = ["TD-03"]
+
+[[task]]
+id = "TD-05"
+phase = "2-todo-ingestion"
+priority = "low"
+status = "todo"
+sim = true
+title = "/api/todo/scan wiring discovery, parse, sync"
+acceptance = "todo_synced events emitted; single-path mode; contract tests."
+depends_on = ["TD-02", "TD-03"]
+
+[[task]]
+id = "CL-01"
+phase = "3-claude-tokens"
+priority = "high"
+status = "todo"
+sim = true
+title = "ClaudeClient protocol (modes, structured result per claude.md section 4)"
+acceptance = "Protocol typed; result dataclasses validate against A-03 schema."
+depends_on = ["A-03"]
+
+[[task]]
+id = "CL-02"
+phase = "3-claude-tokens"
+priority = "high"
+status = "todo"
+sim = true
+title = "sim_claude_client.py fixture-driven implementation"
+acceptance = "Configurable latency, errors, token counts; deterministic under seed; tests."
+depends_on = ["CL-01"]
+
+[[task]]
+id = "CL-03"
+phase = "3-claude-tokens"
+priority = "med"
+status = "todo"
+sim = true
+title = "Run orchestrator lifecycle, persistence, events"
+acceptance = "queued to running to awaiting_input to done or failed; queue depth 1; claude_run events; tests."
+depends_on = ["CL-02", "BE-04"]
+
+[[task]]
+id = "CL-04"
+phase = "3-claude-tokens"
+priority = "med"
+status = "todo"
+sim = true
+title = "/api/claude/runs endpoints"
+acceptance = "Submit returns 202 with run_id; get, input-resume, cancel; contract tests."
+depends_on = ["CL-03"]
+
+[[task]]
+id = "TK-01"
+phase = "3-claude-tokens"
+priority = "high"
+status = "todo"
+sim = true
+title = "Token ledger service (window math)"
+acceptance = "record, aggregate, remaining, reset_eta, burn rate; property tests on window boundaries."
+depends_on = ["BE-03"]
+
+[[task]]
+id = "TK-02"
+phase = "3-claude-tokens"
+priority = "med"
+status = "todo"
+sim = true
+title = "/api/tokens/status plus /ledger"
+acceptance = "Contract tests; estimated-label semantics documented in responses."
+depends_on = ["TK-01", "BE-05"]
+
+[[task]]
+id = "TK-03"
+phase = "3-claude-tokens"
+priority = "med"
+status = "todo"
+sim = true
+title = "Budget precheck in orchestrator (warn 80 pct, block 100 pct with 429)"
+acceptance = "429 carries reset_eta; warn event at 80 pct; override flag honored; tests."
+depends_on = ["CL-03", "TK-01"]
+
+[[task]]
+id = "CL-05"
+phase = "3-claude-tokens"
+priority = "low"
+status = "todo"
+sim = true
+title = "sim_token_source.py dev usage generator"
+acceptance = "Emits ledger rows with source=sim; toggleable; no effect when disabled."
+depends_on = ["TK-01"]
+
+[[task]]
+id = "CL-06"
+phase = "3-claude-tokens"
+priority = "low"
+status = "todo"
+title = "Real Anthropic client (SIM_MODE=0 only)"
+acceptance = "Retry-once policy; error categories mapped; live test skipped by default; missing key yields clean error."
+depends_on = ["CL-01", "TK-03"]
+
+[[task]]
+id = "CL-07"
+phase = "3-claude-tokens"
+priority = "low"
+status = "todo"
+sim = true
+title = "/api/claude/suggestions (ranked 3 with rationale)"
+acceptance = "Compressed backlog prompt; sim fixture response; contract tests."
+depends_on = ["CL-03"]
+
+[[task]]
+id = "GM-01"
+phase = "4-gamification"
+priority = "high"
+status = "todo"
+sim = true
+title = "Pure gamification fold (events to xp, level, streaks, badge predicates)"
+acceptance = "Deterministic; matches section 9 rules; exhaustive unit tests including TZ day boundaries."
+depends_on = ["BE-04"]
+
+[[task]]
+id = "GM-02"
+phase = "4-gamification"
+priority = "med"
+status = "todo"
+sim = true
+title = "Idempotent badge unlock plus badge_unlocked event"
+acceptance = "Duplicate unlock impossible via unique key; tests replay events twice."
+depends_on = ["GM-01"]
+
+[[task]]
+id = "GM-03"
+phase = "4-gamification"
+priority = "low"
+status = "todo"
+sim = true
+title = "/api/gamification/state plus /achievements"
+acceptance = "Contract tests pass."
+depends_on = ["GM-02", "BE-05"]
+
+[[task]]
+id = "GM-04"
+phase = "4-gamification"
+priority = "low"
+status = "todo"
+sim = true
+title = "Cache rebuild-from-events admin path"
+acceptance = "Rebuild equals incremental state on fixture stream (determinism test)."
+depends_on = ["GM-02"]
+
+[[task]]
+id = "GM-05"
+phase = "4-gamification"
+priority = "low"
+status = "todo"
+sim = true
+title = "Streak-at-risk detection via clock protocol"
+acceptance = "Pure function of events plus clock; sim clock tests around midnight."
+depends_on = ["GM-01"]
+
+[[task]]
+id = "FE-01"
+phase = "5-frontend"
+priority = "high"
+status = "todo"
+title = "app.js store, hash router, contract-typed fetch client"
+acceptance = "No UI polish; store mutations only via API and SSE; manual smoke checklist in PR."
+depends_on = ["BE-06"]
+
+[[task]]
+id = "FE-02"
+phase = "5-frontend"
+priority = "med"
+status = "todo"
+title = "SSE subscriber with 10 s poll fallback"
+acceptance = "Fallback engages on EventSource error; recovers when stream returns."
+depends_on = ["FE-01", "BE-05"]
+
+[[task]]
+id = "FE-03"
+phase = "5-frontend"
+priority = "med"
+status = "todo"
+title = "Dashboard: project cards (placeholder styling)"
+acceptance = "Progress, tags, streak rendered from API; empty state handled."
+depends_on = ["FE-01", "BE-10"]
+
+[[task]]
+id = "FE-04"
+phase = "5-frontend"
+priority = "low"
+status = "todo"
+title = "Task list plus task modal (complete, run-with-Claude incl. clarify loop)"
+acceptance = "awaiting_input renders question UI; resume works against sim client."
+depends_on = ["FE-02", "CL-04"]
+
+[[task]]
+id = "FE-05"
+phase = "5-frontend"
+priority = "low"
+status = "todo"
+title = "Token widget (poll plus SSE, countdown, warn and block states)"
+acceptance = "Run button disabled with tooltip when blocked; estimated label shown."
+depends_on = ["FE-02", "TK-02"]
+
+[[task]]
+id = "FE-06"
+phase = "5-frontend"
+priority = "low"
+status = "todo"
+title = "Achievements page plus badge toast"
+acceptance = "Toast on badge_unlocked SSE; grid from API."
+depends_on = ["FE-02", "GM-03"]
+
+[[task]]
+id = "FE-07"
+phase = "5-frontend"
+priority = "low"
+status = "todo"
+design = true
+title = "Component design brief for UI-specialist model; apply returned CSS as isolated diff"
+acceptance = "Brief covers tokens, states, copy; CSS diff touches style.css and component HTML only."
+depends_on = ["FE-03", "FE-04", "FE-05"]
+
+[[task]]
+id = "FE-08"
+phase = "5-frontend"
+priority = "low"
+status = "todo"
+title = "Settings page (scan roots, budget, gamification toggle, ledger correction)"
+acceptance = "Prefs persist via API; ledger correction writes audited ledger row."
+depends_on = ["FE-01", "TK-02"]
+
+[[task]]
+id = "IN-01"
+phase = "6-hardening"
+priority = "high"
+status = "todo"
+sim = true
+title = "End-to-end sim test (scan, tasks, complete, XP, sim run, ledger)"
+acceptance = "Single pytest scenario in tests/sim/ passes with SIM_MODE=1 only."
+depends_on = ["TD-05", "GM-02", "TK-03", "CL-04"]
+
+[[task]]
+id = "IN-02"
+phase = "6-hardening"
+priority = "med"
+status = "todo"
+title = "schemathesis contract-fuzz in CI script"
+acceptance = "Fuzz run against sim server green; wired into a single ci script."
+depends_on = ["A-02", "IN-01"]
+
+[[task]]
+id = "IN-03"
+phase = "6-hardening"
+priority = "low"
+status = "todo"
+title = "Dockerfile plus volume layout (opt-in)"
+acceptance = "Image boots in SIM_MODE; DB and scan roots on volumes; README updated."
+depends_on = ["IN-01"]
+
+[[task]]
+id = "IN-04"
+phase = "6-hardening"
+priority = "low"
+status = "todo"
+sim = true
+title = "In-app notifications via SSE plus prefs toggles"
+acceptance = "streak-at-risk, reset, run-finished, badge; each toggleable; tests for gating."
+depends_on = ["GM-05", "FE-02"]
+
+[[task]]
+id = "IN-05"
+phase = "6-hardening"
+priority = "low"
+status = "todo"
+design = true
+title = "ADR: v2 candidates (write-back, subtasks, GitHub Issues source, auth)"
+acceptance = "Each candidate has trigger condition plus rough design sketch."
+depends_on = []
