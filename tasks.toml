@@ -104,7 +104,7 @@ acceptance = "All .env.example keys typed; SIM_MODE defaults true; unit tests fo
 depends = []
 routing = "impl"
 touches = ["project-atlas/backend/core/", "project-atlas/backend/api/", "project-atlas/backend/main.py", "project-atlas/tests/"]
-description = "core/config.py via pydantic-settings. Acceptance: All .env.example keys typed; SIM_MODE defaults true; unit tests for defaults and overrides. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+description = "core/config.py via pydantic-settings. Acceptance: All .env.example keys typed; SIM_MODE defaults true; unit tests for defaults and overrides. The keys of project-atlas/.env.example (agents cannot read .env files, so they are listed here): DATABASE_URL=sqlite:///./atlas.db, SIM_MODE=1, ANTHROPIC_API_KEY= (empty; required only when SIM_MODE=0), CLAUDE_MODEL=claude-sonnet-4-6, TOKEN_WINDOW_HOURS=5, TOKEN_WINDOW_BUDGET=1000000, TODO_SCAN_ROOTS= (empty; colon-separated dirs to discover TODO.md files), HOST=127.0.0.1, PORT=8000. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
 exit_criteria = ["All .env.example keys typed; SIM_MODE defaults true; unit tests for defaults and overrides."]
 value = 4
 value_category = "leverage"
