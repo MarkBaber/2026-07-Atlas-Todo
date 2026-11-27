@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "claude_run_result.json",
+  "title": "ClaudeRunResult",
+  "$comment": "Single JSON object a Claude run returns to the webapp (docs/claude.md section 4). In plan mode 'changes' must be empty; that depends on run mode, which is not part of this object, so the run orchestrator enforces it.",
+  "type": "object",
+  "required": ["status", "task_id", "summary"],
+  "properties": {
+    "status": { "enum": ["done", "failed", "needs_clarification"] },
+    "task_id": { "type": "string", "minLength": 1 },
+    "summary": { "type": "string", "minLength": 1 },
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "kind", "diff"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "kind": { "enum": ["added", "modified", "deleted"] },
+          "diff": { "type": "string", "description": "Proposed unified diff; never assumed applied." }
+        },
+        "additionalProperties": false
+      }
+    },
+    "tests": {
+      "type": "object",
+      "required": ["added", "result"],
+      "properties": {
+        "added": { "type": "array", "items": { "type": "string" } },
+        "result": { "enum": ["passed", "failed"] }
+      },
+      "additionalProperties": false
+    },
+    "clarifications": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "required": ["id", "question"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "question": { "type": "string", "minLength": 1 },
+          "options": { "type": "array", "items": { "type": "string" } }
+        },
+        "additionalProperties": false
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": ["category", "message"],
+      "properties": {
+        "category": {
+          "enum": ["rate_limit", "timeout", "bad_request", "blocked_dependency", "test_failure", "other"]
+        },
+        "message": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    "token_note": { "type": "string" },
+    "followups": { "type": "array", "items": { "type": "string" } }
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "done" } } },
+      "then": {
+        "required": ["changes", "tests"],
+        "not": { "anyOf": [{ "required": ["error"] }, { "required": ["clarifications"] }] }
+      }
+    },
+    {
+      "if": { "properties": { "status": { "const": "failed" } } },
+      "then": { "required": ["error"], "not": { "required": ["clarifications"] } }
+    },
+    {
+      "if": { "properties": { "status": { "const": "needs_clarification" } } },
+      "then": {
+        "required": ["clarifications"],
+        "properties": { "clarifications": { "minItems": 1 } },
+        "not": { "required": ["error"] }
+      }
+    }
+  ]
+}
