@@ -6,4 +6,5 @@ pydantic-settings
 anthropic
 httpx
 pytest
+jsonschema     # schema validation in tests/contract/test_schemas.py
 schemathesis   # contract testing against openapi.yaml

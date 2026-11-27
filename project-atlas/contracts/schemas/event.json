@@ -1,1 +1,28 @@
-{ "$comment": "JSON Schema for event entity — populated Phase 1. Referenced by openapi.yaml and contract tests." }
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://atlas.local/contracts/schemas/event.json",
+  "title": "Event",
+  "description": "Append-only event log entry (docs/architecture.md section 6). The type set is open (section 6 ends it with an ellipsis), so type is a free string.",
+  "type": "object",
+  "properties": {
+    "id": { "type": "integer", "minimum": 1 },
+    "ts": { "type": "string", "format": "date-time" },
+    "type": {
+      "type": "string",
+      "minLength": 1,
+      "examples": [
+        "task_completed",
+        "task_created",
+        "claude_run",
+        "badge_unlocked",
+        "streak_day",
+        "todo_synced"
+      ]
+    },
+    "subject_type": { "type": "string", "minLength": 1 },
+    "subject_id": { "type": "integer", "minimum": 1 },
+    "payload": { "type": "object" }
+  },
+  "required": ["id", "ts", "type", "subject_type", "subject_id", "payload"],
+  "additionalProperties": false
+}
