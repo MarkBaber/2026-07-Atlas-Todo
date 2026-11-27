@@ -9,470 +9,806 @@ phases = ["0-contracts", "1-backend-core", "2-todo-ingestion", "3-claude-tokens"
 
 [[task]]
 id = "A-01"
-phase = "0-contracts"
+phase = 0
 priority = "high"
 status = "todo"
 design = true
 title = "Populate contracts/schemas/*.json from architecture.md section 6"
 acceptance = "Five schemas validate as JSON Schema draft 2020-12; fields and constraints match section 6."
-depends_on = []
+depends = []
+routing = "architect"
+touches = ["project-atlas/contracts/", "project-atlas/docs/"]
+description = "Populate contracts/schemas/*.json from architecture.md section 6. Acceptance: Five schemas validate as JSON Schema draft 2020-12; fields and constraints match section 6. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Five schemas validate as JSON Schema draft 2020-12; fields and constraints match section 6."]
+value = 4
+value_category = "leverage"
+value_rationale = "Atlas phase 0-contracts task, priority high in the original backlog."
 
 [[task]]
 id = "A-02"
-phase = "0-contracts"
+phase = 0
 priority = "high"
 status = "todo"
 design = true
 title = "Populate contracts/openapi.yaml with all section 7 endpoints"
 acceptance = "OpenAPI 3.1 lints clean; every section 7 route present; responses reference schemas; RFC-7807 errors."
-depends_on = ["A-01"]
+depends = ["A-01"]
+routing = "architect"
+touches = ["project-atlas/contracts/", "project-atlas/docs/"]
+description = "Populate contracts/openapi.yaml with all section 7 endpoints. Acceptance: OpenAPI 3.1 lints clean; every section 7 route present; responses reference schemas; RFC-7807 errors. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["OpenAPI 3.1 lints clean; every section 7 route present; responses reference schemas; RFC-7807 errors."]
+value = 4
+value_category = "leverage"
+value_rationale = "Atlas phase 0-contracts task, priority high in the original backlog."
 
 [[task]]
 id = "A-03"
-phase = "0-contracts"
+phase = 0
 priority = "med"
 status = "todo"
 design = true
 title = "Define ClaudeRun result schema (claude.md section 4) as contracts/schemas/claude_run_result.json"
 acceptance = "Schema covers done, failed, and needs_clarification variants including error categories."
-depends_on = []
+depends = []
+routing = "architect"
+touches = ["project-atlas/contracts/", "project-atlas/docs/"]
+description = "Define ClaudeRun result schema (claude.md section 4) as contracts/schemas/claude_run_result.json. Acceptance: Schema covers done, failed, and needs_clarification variants including error categories. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Schema covers done, failed, and needs_clarification variants including error categories."]
+value = 3
+value_category = "velocity"
+value_rationale = "Atlas phase 0-contracts task, priority med in the original backlog."
 
 [[task]]
 id = "A-04"
-phase = "0-contracts"
+phase = 0
 priority = "low"
 status = "todo"
 design = true
 title = "ADR-001: one-way TODO.md sync in v1"
 acceptance = "docs/adr/001-one-way-sync.md states decision, context, consequences, v2 write-back conditions."
-depends_on = []
+depends = []
+routing = "architect"
+touches = ["project-atlas/contracts/", "project-atlas/docs/"]
+description = "ADR-001: one-way TODO.md sync in v1. Acceptance: docs/adr/001-one-way-sync.md states decision, context, consequences, v2 write-back conditions. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["docs/adr/001-one-way-sync.md states decision, context, consequences, v2 write-back conditions."]
+value = 2
+value_category = "velocity"
+value_rationale = "Atlas phase 0-contracts task, priority low in the original backlog."
 
 [[task]]
 id = "A-05"
-phase = "0-contracts"
+phase = 0
 priority = "low"
 status = "todo"
 design = true
 title = "SSE event catalogue as contracts/sse-events.md"
 acceptance = "Every SSE event name and payload schema documented; matches architecture.md flows."
-depends_on = ["A-01"]
+depends = ["A-01"]
+routing = "architect"
+touches = ["project-atlas/contracts/", "project-atlas/docs/"]
+description = "SSE event catalogue as contracts/sse-events.md. Acceptance: Every SSE event name and payload schema documented; matches architecture.md flows. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Every SSE event name and payload schema documented; matches architecture.md flows."]
+value = 2
+value_category = "velocity"
+value_rationale = "Atlas phase 0-contracts task, priority low in the original backlog."
 
 [[task]]
 id = "BE-01"
-phase = "1-backend-core"
+phase = 1
 priority = "high"
 status = "todo"
 sim = true
 title = "core/config.py via pydantic-settings"
 acceptance = "All .env.example keys typed; SIM_MODE defaults true; unit tests for defaults and overrides."
-depends_on = []
+depends = []
+routing = "impl"
+touches = ["project-atlas/backend/core/", "project-atlas/backend/api/", "project-atlas/backend/main.py", "project-atlas/tests/"]
+description = "core/config.py via pydantic-settings. Acceptance: All .env.example keys typed; SIM_MODE defaults true; unit tests for defaults and overrides. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["All .env.example keys typed; SIM_MODE defaults true; unit tests for defaults and overrides."]
+value = 4
+value_category = "leverage"
+value_rationale = "Atlas phase 1-backend-core task, priority high in the original backlog."
 
 [[task]]
 id = "BE-02"
-phase = "1-backend-core"
+phase = 1
 priority = "high"
 status = "todo"
 sim = true
 title = "core/database.py engine and session factory (SQLite)"
 acceptance = "Session context manager; create_all bootstrap; DATABASE_URL respected; tests use tmp DB."
-depends_on = ["BE-01"]
+depends = ["BE-01"]
+routing = "impl"
+touches = ["project-atlas/backend/core/", "project-atlas/backend/api/", "project-atlas/backend/main.py", "project-atlas/tests/"]
+description = "core/database.py engine and session factory (SQLite). Acceptance: Session context manager; create_all bootstrap; DATABASE_URL respected; tests use tmp DB. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Session context manager; create_all bootstrap; DATABASE_URL respected; tests use tmp DB."]
+value = 4
+value_category = "leverage"
+value_rationale = "Atlas phase 1-backend-core task, priority high in the original backlog."
 
 [[task]]
 id = "BE-03"
-phase = "1-backend-core"
+phase = 1
 priority = "high"
 status = "todo"
 sim = true
 title = "core/models.py — all entities per architecture.md section 6"
 acceptance = "All tables, FKs (cascade project to task to run), unique keys, indexes; round-trip tests."
-depends_on = ["BE-02"]
+depends = ["BE-02"]
+routing = "impl"
+touches = ["project-atlas/backend/core/", "project-atlas/backend/api/", "project-atlas/backend/main.py", "project-atlas/tests/"]
+description = "core/models.py \u2014 all entities per architecture.md section 6. Acceptance: All tables, FKs (cascade project to task to run), unique keys, indexes; round-trip tests. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["All tables, FKs (cascade project to task to run), unique keys, indexes; round-trip tests."]
+value = 4
+value_category = "leverage"
+value_rationale = "Atlas phase 1-backend-core task, priority high in the original backlog."
 
 [[task]]
 id = "BE-04"
-phase = "1-backend-core"
+phase = 1
 priority = "high"
 status = "todo"
 sim = true
 title = "core/events.py append-only event log"
 acceptance = "emit() and query(type, since); no update or delete API; tests include ordering."
-depends_on = ["BE-03"]
+depends = ["BE-03"]
+routing = "impl"
+touches = ["project-atlas/backend/core/", "project-atlas/backend/api/", "project-atlas/backend/main.py", "project-atlas/tests/"]
+description = "core/events.py append-only event log. Acceptance: emit() and query(type, since); no update or delete API; tests include ordering. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["emit() and query(type, since); no update or delete API; tests include ordering."]
+value = 4
+value_category = "leverage"
+value_rationale = "Atlas phase 1-backend-core task, priority high in the original backlog."
 
 [[task]]
 id = "BE-05"
-phase = "1-backend-core"
+phase = 1
 priority = "med"
 status = "todo"
 sim = true
 title = "backend/main.py app factory, problem+json handler, SSE stub"
 acceptance = "App boots in SIM_MODE with no key; routers mounted; errors are RFC-7807."
-depends_on = ["BE-01"]
+depends = ["BE-01"]
+routing = "impl"
+touches = ["project-atlas/backend/core/", "project-atlas/backend/api/", "project-atlas/backend/main.py", "project-atlas/tests/"]
+description = "backend/main.py app factory, problem+json handler, SSE stub. Acceptance: App boots in SIM_MODE with no key; routers mounted; errors are RFC-7807. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["App boots in SIM_MODE with no key; routers mounted; errors are RFC-7807."]
+value = 3
+value_category = "velocity"
+value_rationale = "Atlas phase 1-backend-core task, priority med in the original backlog."
 
 [[task]]
 id = "BE-06"
-phase = "1-backend-core"
+phase = 1
 priority = "med"
 status = "todo"
 sim = true
 title = "/api/projects CRUD"
 acceptance = "Contract tests pass against A-02 spec."
-depends_on = ["A-02", "BE-03", "BE-05"]
+depends = ["A-02", "BE-03", "BE-05"]
+routing = "impl"
+touches = ["project-atlas/backend/core/", "project-atlas/backend/api/", "project-atlas/backend/main.py", "project-atlas/tests/"]
+description = "/api/projects CRUD. Acceptance: Contract tests pass against A-02 spec. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Contract tests pass against A-02 spec."]
+value = 3
+value_category = "velocity"
+value_rationale = "Atlas phase 1-backend-core task, priority med in the original backlog."
 
 [[task]]
 id = "BE-07"
-phase = "1-backend-core"
+phase = 1
 priority = "med"
 status = "todo"
 sim = true
 title = "/api/tasks CRUD plus /complete emitting task_completed"
 acceptance = "Contract tests pass; complete is idempotent; event emitted once."
-depends_on = ["BE-06", "BE-04"]
+depends = ["BE-06", "BE-04"]
+routing = "impl"
+touches = ["project-atlas/backend/core/", "project-atlas/backend/api/", "project-atlas/backend/main.py", "project-atlas/tests/"]
+description = "/api/tasks CRUD plus /complete emitting task_completed. Acceptance: Contract tests pass; complete is idempotent; event emitted once. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Contract tests pass; complete is idempotent; event emitted once."]
+value = 3
+value_category = "velocity"
+value_rationale = "Atlas phase 1-backend-core task, priority med in the original backlog."
 
 [[task]]
 id = "BE-08"
-phase = "1-backend-core"
+phase = 1
 priority = "low"
 status = "todo"
 sim = true
 title = "/api/tags CRUD plus merge"
 acceptance = "Merge re-points associations, deletes source, is transactional; contract tests."
-depends_on = ["BE-06"]
+depends = ["BE-06"]
+routing = "impl"
+touches = ["project-atlas/backend/core/", "project-atlas/backend/api/", "project-atlas/backend/main.py", "project-atlas/tests/"]
+description = "/api/tags CRUD plus merge. Acceptance: Merge re-points associations, deletes source, is transactional; contract tests. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Merge re-points associations, deletes source, is transactional; contract tests."]
+value = 2
+value_category = "velocity"
+value_rationale = "Atlas phase 1-backend-core task, priority low in the original backlog."
 
 [[task]]
 id = "BE-09"
-phase = "1-backend-core"
+phase = 1
 priority = "low"
 status = "todo"
 sim = true
 title = "FTS5 search service plus /api/search"
 acceptance = "Text, tag, combined queries; index maintained on writes; tests."
-depends_on = ["BE-07", "BE-08"]
+depends = ["BE-07", "BE-08"]
+routing = "impl"
+touches = ["project-atlas/backend/core/", "project-atlas/backend/api/", "project-atlas/backend/main.py", "project-atlas/tests/"]
+description = "FTS5 search service plus /api/search. Acceptance: Text, tag, combined queries; index maintained on writes; tests. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Text, tag, combined queries; index maintained on writes; tests."]
+value = 2
+value_category = "velocity"
+value_rationale = "Atlas phase 1-backend-core task, priority low in the original backlog."
 
 [[task]]
 id = "BE-10"
-phase = "1-backend-core"
+phase = 1
 priority = "low"
 status = "todo"
 sim = true
 title = "Derived project progress with override"
 acceptance = "done/total computation; progress_override honored; tests include zero-task project."
-depends_on = ["BE-07"]
+depends = ["BE-07"]
+routing = "impl"
+touches = ["project-atlas/backend/core/", "project-atlas/backend/api/", "project-atlas/backend/main.py", "project-atlas/tests/"]
+description = "Derived project progress with override. Acceptance: done/total computation; progress_override honored; tests include zero-task project. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["done/total computation; progress_override honored; tests include zero-task project."]
+value = 2
+value_category = "velocity"
+value_rationale = "Atlas phase 1-backend-core task, priority low in the original backlog."
 
 [[task]]
 id = "TD-01"
-phase = "2-todo-ingestion"
+phase = 2
 priority = "high"
 status = "todo"
 sim = true
 title = "Pure TODO.md parser to TodoItem DTOs"
 acceptance = "Checkboxes, heading chain, @tags, priority markers; fixture-based tests including edge cases."
-depends_on = []
+depends = []
+routing = "impl"
+touches = ["project-atlas/backend/services/", "project-atlas/backend/api/", "project-atlas/tests/"]
+description = "Pure TODO.md parser to TodoItem DTOs. Acceptance: Checkboxes, heading chain, @tags, priority markers; fixture-based tests including edge cases. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Checkboxes, heading chain, @tags, priority markers; fixture-based tests including edge cases."]
+value = 4
+value_category = "leverage"
+value_rationale = "Atlas phase 2-todo-ingestion task, priority high in the original backlog."
 
 [[task]]
 id = "TD-02"
-phase = "2-todo-ingestion"
+phase = 2
 priority = "med"
 status = "todo"
 sim = true
 title = "Discovery walker with exclusions and hash change detection"
 acceptance = "Depth limit; .git and node_modules skipped; unchanged files skipped; tmp-dir tests."
-depends_on = ["BE-01"]
+depends = ["BE-01"]
+routing = "impl"
+touches = ["project-atlas/backend/services/", "project-atlas/backend/api/", "project-atlas/tests/"]
+description = "Discovery walker with exclusions and hash change detection. Acceptance: Depth limit; .git and node_modules skipped; unchanged files skipped; tmp-dir tests. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Depth limit; .git and node_modules skipped; unchanged files skipped; tmp-dir tests."]
+value = 3
+value_category = "velocity"
+value_rationale = "Atlas phase 2-todo-ingestion task, priority med in the original backlog."
 
 [[task]]
 id = "TD-03"
-phase = "2-todo-ingestion"
+phase = 2
 priority = "med"
 status = "todo"
 sim = true
 title = "Sync diff engine (identity key per section 11)"
 acceptance = "new, checked, edited, removed map to correct task ops; stable across whitespace; tests."
-depends_on = ["TD-01", "BE-07"]
+depends = ["TD-01", "BE-07"]
+routing = "impl"
+touches = ["project-atlas/backend/services/", "project-atlas/backend/api/", "project-atlas/tests/"]
+description = "Sync diff engine (identity key per section 11). Acceptance: new, checked, edited, removed map to correct task ops; stable across whitespace; tests. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["new, checked, edited, removed map to correct task ops; stable across whitespace; tests."]
+value = 3
+value_category = "velocity"
+value_rationale = "Atlas phase 2-todo-ingestion task, priority med in the original backlog."
 
 [[task]]
 id = "TD-04"
-phase = "2-todo-ingestion"
+phase = 2
 priority = "low"
 status = "todo"
 sim = true
 title = "Conflict detection plus /api/todo/conflicts and resolve"
 acceptance = "File-vs-local edit yields Conflict; resolve keep=file|local; contract tests."
-depends_on = ["TD-03"]
+depends = ["TD-03"]
+routing = "impl"
+touches = ["project-atlas/backend/services/", "project-atlas/backend/api/", "project-atlas/tests/"]
+description = "Conflict detection plus /api/todo/conflicts and resolve. Acceptance: File-vs-local edit yields Conflict; resolve keep=file|local; contract tests. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["File-vs-local edit yields Conflict; resolve keep=file|local; contract tests."]
+value = 2
+value_category = "velocity"
+value_rationale = "Atlas phase 2-todo-ingestion task, priority low in the original backlog."
 
 [[task]]
 id = "TD-05"
-phase = "2-todo-ingestion"
+phase = 2
 priority = "low"
 status = "todo"
 sim = true
 title = "/api/todo/scan wiring discovery, parse, sync"
 acceptance = "todo_synced events emitted; single-path mode; contract tests."
-depends_on = ["TD-02", "TD-03"]
+depends = ["TD-02", "TD-03"]
+routing = "impl"
+touches = ["project-atlas/backend/services/", "project-atlas/backend/api/", "project-atlas/tests/"]
+description = "/api/todo/scan wiring discovery, parse, sync. Acceptance: todo_synced events emitted; single-path mode; contract tests. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["todo_synced events emitted; single-path mode; contract tests."]
+value = 2
+value_category = "velocity"
+value_rationale = "Atlas phase 2-todo-ingestion task, priority low in the original backlog."
 
 [[task]]
 id = "CL-01"
-phase = "3-claude-tokens"
+phase = 3
 priority = "high"
 status = "todo"
 sim = true
 title = "ClaudeClient protocol (modes, structured result per claude.md section 4)"
 acceptance = "Protocol typed; result dataclasses validate against A-03 schema."
-depends_on = ["A-03"]
+depends = ["A-03"]
+routing = "impl"
+touches = ["project-atlas/backend/services/", "project-atlas/backend/api/", "project-atlas/backend/sim/", "project-atlas/tests/"]
+description = "ClaudeClient protocol (modes, structured result per claude.md section 4). Acceptance: Protocol typed; result dataclasses validate against A-03 schema. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Protocol typed; result dataclasses validate against A-03 schema."]
+value = 4
+value_category = "leverage"
+value_rationale = "Atlas phase 3-claude-tokens task, priority high in the original backlog."
 
 [[task]]
 id = "CL-02"
-phase = "3-claude-tokens"
+phase = 3
 priority = "high"
 status = "todo"
 sim = true
 title = "sim_claude_client.py fixture-driven implementation"
 acceptance = "Configurable latency, errors, token counts; deterministic under seed; tests."
-depends_on = ["CL-01"]
+depends = ["CL-01"]
+routing = "impl"
+touches = ["project-atlas/backend/services/", "project-atlas/backend/api/", "project-atlas/backend/sim/", "project-atlas/tests/"]
+description = "sim_claude_client.py fixture-driven implementation. Acceptance: Configurable latency, errors, token counts; deterministic under seed; tests. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Configurable latency, errors, token counts; deterministic under seed; tests."]
+value = 4
+value_category = "leverage"
+value_rationale = "Atlas phase 3-claude-tokens task, priority high in the original backlog."
 
 [[task]]
 id = "CL-03"
-phase = "3-claude-tokens"
+phase = 3
 priority = "med"
 status = "todo"
 sim = true
 title = "Run orchestrator lifecycle, persistence, events"
 acceptance = "queued to running to awaiting_input to done or failed; queue depth 1; claude_run events; tests."
-depends_on = ["CL-02", "BE-04"]
+depends = ["CL-02", "BE-04"]
+routing = "impl"
+touches = ["project-atlas/backend/services/", "project-atlas/backend/api/", "project-atlas/backend/sim/", "project-atlas/tests/"]
+description = "Run orchestrator lifecycle, persistence, events. Acceptance: queued to running to awaiting_input to done or failed; queue depth 1; claude_run events; tests. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["queued to running to awaiting_input to done or failed; queue depth 1; claude_run events; tests."]
+value = 3
+value_category = "velocity"
+value_rationale = "Atlas phase 3-claude-tokens task, priority med in the original backlog."
 
 [[task]]
 id = "CL-04"
-phase = "3-claude-tokens"
+phase = 3
 priority = "med"
 status = "todo"
 sim = true
 title = "/api/claude/runs endpoints"
 acceptance = "Submit returns 202 with run_id; get, input-resume, cancel; contract tests."
-depends_on = ["CL-03"]
+depends = ["CL-03"]
+routing = "impl"
+touches = ["project-atlas/backend/services/", "project-atlas/backend/api/", "project-atlas/backend/sim/", "project-atlas/tests/"]
+description = "/api/claude/runs endpoints. Acceptance: Submit returns 202 with run_id; get, input-resume, cancel; contract tests. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Submit returns 202 with run_id; get, input-resume, cancel; contract tests."]
+value = 3
+value_category = "velocity"
+value_rationale = "Atlas phase 3-claude-tokens task, priority med in the original backlog."
 
 [[task]]
 id = "TK-01"
-phase = "3-claude-tokens"
+phase = 3
 priority = "high"
 status = "todo"
 sim = true
 title = "Token ledger service (window math)"
 acceptance = "record, aggregate, remaining, reset_eta, burn rate; property tests on window boundaries."
-depends_on = ["BE-03"]
+depends = ["BE-03"]
+routing = "impl"
+touches = ["project-atlas/backend/services/", "project-atlas/backend/api/", "project-atlas/backend/sim/", "project-atlas/tests/"]
+description = "Token ledger service (window math). Acceptance: record, aggregate, remaining, reset_eta, burn rate; property tests on window boundaries. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["record, aggregate, remaining, reset_eta, burn rate; property tests on window boundaries."]
+value = 4
+value_category = "leverage"
+value_rationale = "Atlas phase 3-claude-tokens task, priority high in the original backlog."
 
 [[task]]
 id = "TK-02"
-phase = "3-claude-tokens"
+phase = 3
 priority = "med"
 status = "todo"
 sim = true
 title = "/api/tokens/status plus /ledger"
 acceptance = "Contract tests; estimated-label semantics documented in responses."
-depends_on = ["TK-01", "BE-05"]
+depends = ["TK-01", "BE-05"]
+routing = "impl"
+touches = ["project-atlas/backend/services/", "project-atlas/backend/api/", "project-atlas/backend/sim/", "project-atlas/tests/"]
+description = "/api/tokens/status plus /ledger. Acceptance: Contract tests; estimated-label semantics documented in responses. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Contract tests; estimated-label semantics documented in responses."]
+value = 3
+value_category = "velocity"
+value_rationale = "Atlas phase 3-claude-tokens task, priority med in the original backlog."
 
 [[task]]
 id = "TK-03"
-phase = "3-claude-tokens"
+phase = 3
 priority = "med"
 status = "todo"
 sim = true
 title = "Budget precheck in orchestrator (warn 80 pct, block 100 pct with 429)"
 acceptance = "429 carries reset_eta; warn event at 80 pct; override flag honored; tests."
-depends_on = ["CL-03", "TK-01"]
+depends = ["CL-03", "TK-01"]
+routing = "impl"
+touches = ["project-atlas/backend/services/", "project-atlas/backend/api/", "project-atlas/backend/sim/", "project-atlas/tests/"]
+description = "Budget precheck in orchestrator (warn 80 pct, block 100 pct with 429). Acceptance: 429 carries reset_eta; warn event at 80 pct; override flag honored; tests. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["429 carries reset_eta; warn event at 80 pct; override flag honored; tests."]
+value = 3
+value_category = "velocity"
+value_rationale = "Atlas phase 3-claude-tokens task, priority med in the original backlog."
 
 [[task]]
 id = "CL-05"
-phase = "3-claude-tokens"
+phase = 3
 priority = "low"
 status = "todo"
 sim = true
 title = "sim_token_source.py dev usage generator"
 acceptance = "Emits ledger rows with source=sim; toggleable; no effect when disabled."
-depends_on = ["TK-01"]
+depends = ["TK-01"]
+routing = "impl"
+touches = ["project-atlas/backend/services/", "project-atlas/backend/api/", "project-atlas/backend/sim/", "project-atlas/tests/"]
+description = "sim_token_source.py dev usage generator. Acceptance: Emits ledger rows with source=sim; toggleable; no effect when disabled. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Emits ledger rows with source=sim; toggleable; no effect when disabled."]
+value = 2
+value_category = "velocity"
+value_rationale = "Atlas phase 3-claude-tokens task, priority low in the original backlog."
 
 [[task]]
 id = "CL-06"
-phase = "3-claude-tokens"
+phase = 3
 priority = "low"
 status = "todo"
 title = "Real Anthropic client (SIM_MODE=0 only)"
 acceptance = "Retry-once policy; error categories mapped; live test skipped by default; missing key yields clean error."
-depends_on = ["CL-01", "TK-03"]
+depends = ["CL-01", "TK-03"]
+routing = "impl"
+touches = ["project-atlas/backend/services/", "project-atlas/backend/api/", "project-atlas/backend/sim/", "project-atlas/tests/"]
+description = "Real Anthropic client (SIM_MODE=0 only). Acceptance: Retry-once policy; error categories mapped; live test skipped by default; missing key yields clean error. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Retry-once policy; error categories mapped; live test skipped by default; missing key yields clean error."]
+value = 2
+value_category = "velocity"
+value_rationale = "Atlas phase 3-claude-tokens task, priority low in the original backlog."
 
 [[task]]
 id = "CL-07"
-phase = "3-claude-tokens"
+phase = 3
 priority = "low"
 status = "todo"
 sim = true
 title = "/api/claude/suggestions (ranked 3 with rationale)"
 acceptance = "Compressed backlog prompt; sim fixture response; contract tests."
-depends_on = ["CL-03"]
+depends = ["CL-03"]
+routing = "impl"
+touches = ["project-atlas/backend/services/", "project-atlas/backend/api/", "project-atlas/backend/sim/", "project-atlas/tests/"]
+description = "/api/claude/suggestions (ranked 3 with rationale). Acceptance: Compressed backlog prompt; sim fixture response; contract tests. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Compressed backlog prompt; sim fixture response; contract tests."]
+value = 2
+value_category = "velocity"
+value_rationale = "Atlas phase 3-claude-tokens task, priority low in the original backlog."
 
 [[task]]
 id = "GM-01"
-phase = "4-gamification"
+phase = 4
 priority = "high"
 status = "todo"
 sim = true
 title = "Pure gamification fold (events to xp, level, streaks, badge predicates)"
 acceptance = "Deterministic; matches section 9 rules; exhaustive unit tests including TZ day boundaries."
-depends_on = ["BE-04"]
+depends = ["BE-04"]
+routing = "impl"
+touches = ["project-atlas/backend/services/", "project-atlas/backend/api/", "project-atlas/tests/"]
+description = "Pure gamification fold (events to xp, level, streaks, badge predicates). Acceptance: Deterministic; matches section 9 rules; exhaustive unit tests including TZ day boundaries. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Deterministic; matches section 9 rules; exhaustive unit tests including TZ day boundaries."]
+value = 4
+value_category = "leverage"
+value_rationale = "Atlas phase 4-gamification task, priority high in the original backlog."
 
 [[task]]
 id = "GM-02"
-phase = "4-gamification"
+phase = 4
 priority = "med"
 status = "todo"
 sim = true
 title = "Idempotent badge unlock plus badge_unlocked event"
 acceptance = "Duplicate unlock impossible via unique key; tests replay events twice."
-depends_on = ["GM-01"]
+depends = ["GM-01"]
+routing = "impl"
+touches = ["project-atlas/backend/services/", "project-atlas/backend/api/", "project-atlas/tests/"]
+description = "Idempotent badge unlock plus badge_unlocked event. Acceptance: Duplicate unlock impossible via unique key; tests replay events twice. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Duplicate unlock impossible via unique key; tests replay events twice."]
+value = 3
+value_category = "velocity"
+value_rationale = "Atlas phase 4-gamification task, priority med in the original backlog."
 
 [[task]]
 id = "GM-03"
-phase = "4-gamification"
+phase = 4
 priority = "low"
 status = "todo"
 sim = true
 title = "/api/gamification/state plus /achievements"
 acceptance = "Contract tests pass."
-depends_on = ["GM-02", "BE-05"]
+depends = ["GM-02", "BE-05"]
+routing = "impl"
+touches = ["project-atlas/backend/services/", "project-atlas/backend/api/", "project-atlas/tests/"]
+description = "/api/gamification/state plus /achievements. Acceptance: Contract tests pass. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Contract tests pass."]
+value = 2
+value_category = "velocity"
+value_rationale = "Atlas phase 4-gamification task, priority low in the original backlog."
 
 [[task]]
 id = "GM-04"
-phase = "4-gamification"
+phase = 4
 priority = "low"
 status = "todo"
 sim = true
 title = "Cache rebuild-from-events admin path"
 acceptance = "Rebuild equals incremental state on fixture stream (determinism test)."
-depends_on = ["GM-02"]
+depends = ["GM-02"]
+routing = "impl"
+touches = ["project-atlas/backend/services/", "project-atlas/backend/api/", "project-atlas/tests/"]
+description = "Cache rebuild-from-events admin path. Acceptance: Rebuild equals incremental state on fixture stream (determinism test). Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Rebuild equals incremental state on fixture stream (determinism test)."]
+value = 2
+value_category = "velocity"
+value_rationale = "Atlas phase 4-gamification task, priority low in the original backlog."
 
 [[task]]
 id = "GM-05"
-phase = "4-gamification"
+phase = 4
 priority = "low"
 status = "todo"
 sim = true
 title = "Streak-at-risk detection via clock protocol"
 acceptance = "Pure function of events plus clock; sim clock tests around midnight."
-depends_on = ["GM-01"]
+depends = ["GM-01"]
+routing = "impl"
+touches = ["project-atlas/backend/services/", "project-atlas/backend/api/", "project-atlas/tests/"]
+description = "Streak-at-risk detection via clock protocol. Acceptance: Pure function of events plus clock; sim clock tests around midnight. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Pure function of events plus clock; sim clock tests around midnight."]
+value = 2
+value_category = "velocity"
+value_rationale = "Atlas phase 4-gamification task, priority low in the original backlog."
 
 [[task]]
 id = "FE-01"
-phase = "5-frontend"
+phase = 5
 priority = "high"
 status = "todo"
 title = "app.js store, hash router, contract-typed fetch client"
 acceptance = "No UI polish; store mutations only via API and SSE; manual smoke checklist in PR."
-depends_on = ["BE-06"]
+depends = ["BE-06"]
+routing = "impl"
+touches = ["project-atlas/frontend/"]
+description = "app.js store, hash router, contract-typed fetch client. Acceptance: No UI polish; store mutations only via API and SSE; manual smoke checklist in PR. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["No UI polish; store mutations only via API and SSE; manual smoke checklist in PR."]
+value = 4
+value_category = "leverage"
+value_rationale = "Atlas phase 5-frontend task, priority high in the original backlog."
 
 [[task]]
 id = "FE-02"
-phase = "5-frontend"
+phase = 5
 priority = "med"
 status = "todo"
 title = "SSE subscriber with 10 s poll fallback"
 acceptance = "Fallback engages on EventSource error; recovers when stream returns."
-depends_on = ["FE-01", "BE-05"]
+depends = ["FE-01", "BE-05"]
+routing = "impl"
+touches = ["project-atlas/frontend/"]
+description = "SSE subscriber with 10 s poll fallback. Acceptance: Fallback engages on EventSource error; recovers when stream returns. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Fallback engages on EventSource error; recovers when stream returns."]
+value = 3
+value_category = "velocity"
+value_rationale = "Atlas phase 5-frontend task, priority med in the original backlog."
 
 [[task]]
 id = "FE-03"
-phase = "5-frontend"
+phase = 5
 priority = "med"
 status = "todo"
 title = "Dashboard: project cards (placeholder styling)"
 acceptance = "Progress, tags, streak rendered from API; empty state handled."
-depends_on = ["FE-01", "BE-10"]
+depends = ["FE-01", "BE-10"]
+routing = "impl"
+touches = ["project-atlas/frontend/"]
+description = "Dashboard: project cards (placeholder styling). Acceptance: Progress, tags, streak rendered from API; empty state handled. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Progress, tags, streak rendered from API; empty state handled."]
+value = 3
+value_category = "velocity"
+value_rationale = "Atlas phase 5-frontend task, priority med in the original backlog."
 
 [[task]]
 id = "FE-04"
-phase = "5-frontend"
+phase = 5
 priority = "low"
 status = "todo"
 title = "Task list plus task modal (complete, run-with-Claude incl. clarify loop)"
 acceptance = "awaiting_input renders question UI; resume works against sim client."
-depends_on = ["FE-02", "CL-04"]
+depends = ["FE-02", "CL-04"]
+routing = "impl"
+touches = ["project-atlas/frontend/"]
+description = "Task list plus task modal (complete, run-with-Claude incl. clarify loop). Acceptance: awaiting_input renders question UI; resume works against sim client. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["awaiting_input renders question UI; resume works against sim client."]
+value = 2
+value_category = "velocity"
+value_rationale = "Atlas phase 5-frontend task, priority low in the original backlog."
 
 [[task]]
 id = "FE-05"
-phase = "5-frontend"
+phase = 5
 priority = "low"
 status = "todo"
 title = "Token widget (poll plus SSE, countdown, warn and block states)"
 acceptance = "Run button disabled with tooltip when blocked; estimated label shown."
-depends_on = ["FE-02", "TK-02"]
+depends = ["FE-02", "TK-02"]
+routing = "impl"
+touches = ["project-atlas/frontend/"]
+description = "Token widget (poll plus SSE, countdown, warn and block states). Acceptance: Run button disabled with tooltip when blocked; estimated label shown. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Run button disabled with tooltip when blocked; estimated label shown."]
+value = 2
+value_category = "velocity"
+value_rationale = "Atlas phase 5-frontend task, priority low in the original backlog."
 
 [[task]]
 id = "FE-06"
-phase = "5-frontend"
+phase = 5
 priority = "low"
 status = "todo"
 title = "Achievements page plus badge toast"
 acceptance = "Toast on badge_unlocked SSE; grid from API."
-depends_on = ["FE-02", "GM-03"]
+depends = ["FE-02", "GM-03"]
+routing = "impl"
+touches = ["project-atlas/frontend/"]
+description = "Achievements page plus badge toast. Acceptance: Toast on badge_unlocked SSE; grid from API. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Toast on badge_unlocked SSE; grid from API."]
+value = 2
+value_category = "velocity"
+value_rationale = "Atlas phase 5-frontend task, priority low in the original backlog."
 
 [[task]]
 id = "FE-07"
-phase = "5-frontend"
+phase = 5
 priority = "low"
 status = "todo"
 design = true
 title = "Component design brief for UI-specialist model; apply returned CSS as isolated diff"
 acceptance = "Brief covers tokens, states, copy; CSS diff touches style.css and component HTML only."
-depends_on = ["FE-03", "FE-04", "FE-05"]
+depends = ["FE-03", "FE-04", "FE-05"]
+routing = "architect"
+touches = ["project-atlas/frontend/"]
+description = "Component design brief for UI-specialist model; apply returned CSS as isolated diff. Acceptance: Brief covers tokens, states, copy; CSS diff touches style.css and component HTML only. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Brief covers tokens, states, copy; CSS diff touches style.css and component HTML only."]
+value = 2
+value_category = "velocity"
+value_rationale = "Atlas phase 5-frontend task, priority low in the original backlog."
 
 [[task]]
 id = "FE-08"
-phase = "5-frontend"
+phase = 5
 priority = "low"
 status = "todo"
 title = "Settings page (scan roots, budget, gamification toggle, ledger correction)"
 acceptance = "Prefs persist via API; ledger correction writes audited ledger row."
-depends_on = ["FE-01", "TK-02"]
+depends = ["FE-01", "TK-02"]
+routing = "impl"
+touches = ["project-atlas/frontend/"]
+description = "Settings page (scan roots, budget, gamification toggle, ledger correction). Acceptance: Prefs persist via API; ledger correction writes audited ledger row. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Prefs persist via API; ledger correction writes audited ledger row."]
+value = 2
+value_category = "velocity"
+value_rationale = "Atlas phase 5-frontend task, priority low in the original backlog."
 
 [[task]]
 id = "IN-01"
-phase = "6-hardening"
+phase = 6
 priority = "high"
 status = "todo"
 sim = true
 title = "End-to-end sim test (scan, tasks, complete, XP, sim run, ledger)"
 acceptance = "Single pytest scenario in tests/sim/ passes with SIM_MODE=1 only."
-depends_on = ["TD-05", "GM-02", "TK-03", "CL-04"]
+depends = ["TD-05", "GM-02", "TK-03", "CL-04"]
+routing = "impl"
+touches = ["project-atlas/tests/", "project-atlas/backend/", "project-atlas/docs/"]
+description = "End-to-end sim test (scan, tasks, complete, XP, sim run, ledger). Acceptance: Single pytest scenario in tests/sim/ passes with SIM_MODE=1 only. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Single pytest scenario in tests/sim/ passes with SIM_MODE=1 only."]
+value = 4
+value_category = "leverage"
+value_rationale = "Atlas phase 6-hardening task, priority high in the original backlog."
 
 [[task]]
 id = "IN-02"
-phase = "6-hardening"
+phase = 6
 priority = "med"
 status = "todo"
 title = "schemathesis contract-fuzz in CI script"
 acceptance = "Fuzz run against sim server green; wired into a single ci script."
-depends_on = ["A-02", "IN-01"]
+depends = ["A-02", "IN-01"]
+routing = "impl"
+touches = ["project-atlas/tests/", "project-atlas/backend/", "project-atlas/docs/"]
+description = "schemathesis contract-fuzz in CI script. Acceptance: Fuzz run against sim server green; wired into a single ci script. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Fuzz run against sim server green; wired into a single ci script."]
+value = 3
+value_category = "velocity"
+value_rationale = "Atlas phase 6-hardening task, priority med in the original backlog."
 
 [[task]]
 id = "IN-03"
-phase = "6-hardening"
+phase = 6
 priority = "low"
 status = "todo"
 title = "Dockerfile plus volume layout (opt-in)"
 acceptance = "Image boots in SIM_MODE; DB and scan roots on volumes; README updated."
-depends_on = ["IN-01"]
+depends = ["IN-01"]
+routing = "impl"
+touches = ["project-atlas/tests/", "project-atlas/backend/", "project-atlas/docs/"]
+description = "Dockerfile plus volume layout (opt-in). Acceptance: Image boots in SIM_MODE; DB and scan roots on volumes; README updated. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Image boots in SIM_MODE; DB and scan roots on volumes; README updated."]
+value = 2
+value_category = "velocity"
+value_rationale = "Atlas phase 6-hardening task, priority low in the original backlog."
 
 [[task]]
 id = "IN-04"
-phase = "6-hardening"
+phase = 6
 priority = "low"
 status = "todo"
 sim = true
 title = "In-app notifications via SSE plus prefs toggles"
 acceptance = "streak-at-risk, reset, run-finished, badge; each toggleable; tests for gating."
-depends_on = ["GM-05", "FE-02"]
+depends = ["GM-05", "FE-02"]
+routing = "impl"
+touches = ["project-atlas/tests/", "project-atlas/backend/", "project-atlas/docs/"]
+description = "In-app notifications via SSE plus prefs toggles. Acceptance: streak-at-risk, reset, run-finished, badge; each toggleable; tests for gating. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["streak-at-risk, reset, run-finished, badge; each toggleable; tests for gating."]
+value = 2
+value_category = "velocity"
+value_rationale = "Atlas phase 6-hardening task, priority low in the original backlog."
 
 [[task]]
 id = "IN-05"
-phase = "6-hardening"
+phase = 6
 priority = "low"
 status = "todo"
 design = true
 title = "ADR: v2 candidates (write-back, subtasks, GitHub Issues source, auth)"
 acceptance = "Each candidate has trigger condition plus rough design sketch."
-depends_on = []
+depends = []
+routing = "architect"
+touches = ["project-atlas/tests/", "project-atlas/backend/", "project-atlas/docs/"]
+description = "ADR: v2 candidates (write-back, subtasks, GitHub Issues source, auth). Acceptance: Each candidate has trigger condition plus rough design sketch. Source of truth: docs/architecture.md and docs/claude.md; contracts/ is law. Keep the diff minimal and add tests."
+exit_criteria = ["Each candidate has trigger condition plus rough design sketch."]
+value = 2
+value_category = "velocity"
+value_rationale = "Atlas phase 6-hardening task, priority low in the original backlog."
