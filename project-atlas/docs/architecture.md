@@ -209,6 +209,9 @@ GET  /api/gamification/achievements
 GET  /api/events/stream        SSE: run status, badges, token debits, sync results
 ```
 
+Note: tag deletion is `DELETE /api/tags/{id}` in `contracts/openapi.yaml` (a collection-level
+`DELETE /api/tags` has no target); the `DELETE` in the `/api/tags` line above means this.
+
 Errors: RFC-7807 problem+json throughout. Over-budget Claude run → `429` with
 `reset_eta`; conflict on sync → `409` with conflict ids.
 

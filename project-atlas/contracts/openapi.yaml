@@ -1,5 +1,756 @@
-# OpenAPI 3.1 contract for Project Atlas — authoritative API surface.
-# Populated in Phase 1 (see docs/roadmap.md). Contract tests in tests/contract/ validate impl against this file.
+# OpenAPI 3.1 contract for Project Atlas — authoritative API surface (architecture.md section 7).
+# Entity schemas live in contracts/schemas/*.json and are aliased under components/schemas.
+# Contract tests in tests/contract/ validate this file and, later, the implementation against it.
 openapi: "3.1.0"
-info: { title: "Project Atlas API", version: "0.0.0-stub" }
-paths: {}
+info:
+  title: Project Atlas API
+  version: "0.1.0"
+  description: >
+    Single-user, locally hosted API (bind 127.0.0.1). No auth in v1; a middleware stub is the
+    auth seam. All errors are RFC 7807 problem+json.
+servers:
+  - url: http://127.0.0.1:8000
+tags:
+  - { name: projects }
+  - { name: tasks }
+  - { name: search }
+  - { name: tags }
+  - { name: todo }
+  - { name: claude }
+  - { name: tokens }
+  - { name: gamification }
+  - { name: events }
+
+paths:
+  /api/projects:
+    get:
+      tags: [projects]
+      operationId: listProjects
+      summary: List projects
+      responses:
+        "200":
+          description: All projects.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Project" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [projects]
+      operationId: createProject
+      summary: Create a project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProjectCreate" }
+      responses:
+        "201":
+          description: Project created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Project" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /api/projects/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [projects]
+      operationId: getProject
+      summary: Get a project
+      responses:
+        "200":
+          description: The project.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Project" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [projects]
+      operationId: updateProject
+      summary: Update a project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProjectUpdate" }
+      responses:
+        "200":
+          description: Updated project.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Project" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    delete:
+      tags: [projects]
+      operationId: deleteProject
+      summary: Delete a project (cascades to tasks and runs)
+      responses:
+        "204":
+          description: Deleted.
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/tasks:
+    get:
+      tags: [tasks]
+      operationId: listTasks
+      summary: List tasks
+      parameters:
+        - name: project
+          in: query
+          description: Filter by project id.
+          schema: { type: integer }
+        - name: status
+          in: query
+          schema: { $ref: "#/components/schemas/TaskStatus" }
+        - name: tag
+          in: query
+          description: Filter by tag name.
+          schema: { type: string }
+      responses:
+        "200":
+          description: Matching tasks.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Task" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    post:
+      tags: [tasks]
+      operationId: createTask
+      summary: Create a task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TaskCreate" }
+      responses:
+        "201":
+          description: Task created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Task" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /api/tasks/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    patch:
+      tags: [tasks]
+      operationId: updateTask
+      summary: Update a task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TaskUpdate" }
+      responses:
+        "200":
+          description: Updated task.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Task" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /api/tasks/{id}/complete:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [tasks]
+      operationId: completeTask
+      summary: Mark a task done (emits task_completed)
+      responses:
+        "200":
+          description: Completed task.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Task" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/search:
+    get:
+      tags: [search]
+      operationId: search
+      summary: Full-text and tag search
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: tags
+          in: query
+          description: Comma-separated tag names.
+          style: form
+          explode: false
+          schema:
+            type: array
+            items: { type: string }
+        - name: scope
+          in: query
+          schema:
+            type: string
+            enum: [projects, tasks, all]
+            default: all
+      responses:
+        "200":
+          description: Search hits.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SearchResults" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /api/tags:
+    get:
+      tags: [tags]
+      operationId: listTags
+      summary: List tags
+      responses:
+        "200":
+          description: All tags.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Tag" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [tags]
+      operationId: createTag
+      summary: Create a tag
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TagCreate" }
+      responses:
+        "201":
+          description: Tag created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Tag" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /api/tags/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    delete:
+      tags: [tags]
+      operationId: deleteTag
+      summary: Delete a tag
+      responses:
+        "204":
+          description: Deleted.
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/tags/{id}/merge:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [tags]
+      operationId: mergeTag
+      summary: Merge this tag into another; the source tag is removed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TagMerge" }
+      responses:
+        "200":
+          description: The surviving target tag.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Tag" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /api/todo/scan:
+    post:
+      tags: [todo]
+      operationId: scanTodo
+      summary: Discover and sync TODO.md files (or a single path)
+      parameters:
+        - name: path
+          in: query
+          description: Scan only this TODO.md path.
+          schema: { type: string }
+      responses:
+        "200":
+          description: Sync result.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TodoScanResult" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Sync surfaced conflicts; nothing was silently overwritten.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ConflictProblem" }
+
+  /api/todo/conflicts:
+    get:
+      tags: [todo]
+      operationId: listTodoConflicts
+      summary: List TODO.md sync conflicts
+      responses:
+        "200":
+          description: Conflicts.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Conflict" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /api/todo/conflicts/{id}/resolve:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [todo]
+      operationId: resolveTodoConflict
+      summary: Resolve a conflict by keeping the file text or the local text
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConflictResolution" }
+      responses:
+        "200":
+          description: Resolved conflict.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Conflict" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /api/claude/runs:
+    post:
+      tags: [claude]
+      operationId: createClaudeRun
+      summary: Submit a task to Claude
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClaudeRunCreate" }
+      responses:
+        "202":
+          description: Run accepted and queued.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClaudeRunAccepted" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/OverBudget" }
+
+  /api/claude/runs/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [claude]
+      operationId: getClaudeRun
+      summary: Get a run
+      responses:
+        "200":
+          description: The run.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClaudeRun" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/claude/runs/{id}/input:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [claude]
+      operationId: answerClaudeRun
+      summary: Answer a clarifying question and resume an awaiting_input run
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClaudeRunInput" }
+      responses:
+        "200":
+          description: The resumed run.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClaudeRun" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /api/claude/runs/{id}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [claude]
+      operationId: cancelClaudeRun
+      summary: Cancel a run
+      responses:
+        "200":
+          description: The cancelled run.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClaudeRun" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/claude/suggestions:
+    get:
+      tags: [claude]
+      operationId: listClaudeSuggestions
+      summary: Backlog-ordering suggestions
+      parameters:
+        - name: project
+          in: query
+          description: Project id.
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Ranked candidate tasks.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Suggestion" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/OverBudget" }
+
+  /api/tokens/status:
+    get:
+      tags: [tokens]
+      operationId: getTokenStatus
+      summary: Rolling-window token budget status (local estimate)
+      responses:
+        "200":
+          description: Current window status.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TokenStatus" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /api/tokens/ledger:
+    get:
+      tags: [tokens]
+      operationId: listTokenLedger
+      summary: Token ledger rows
+      parameters:
+        - name: since
+          in: query
+          schema: { type: string, format: date-time }
+      responses:
+        "200":
+          description: Ledger rows.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/TokenLedgerEntry" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /api/gamification/state:
+    get:
+      tags: [gamification]
+      operationId: getGamificationState
+      summary: XP, level and streaks
+      responses:
+        "200":
+          description: Folded gamification state.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GamificationState" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /api/gamification/achievements:
+    get:
+      tags: [gamification]
+      operationId: listAchievements
+      summary: Achievement feed
+      responses:
+        "200":
+          description: Unlocked achievements.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Achievement" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /api/events/stream:
+    get:
+      tags: [events]
+      operationId: streamEvents
+      summary: Server-sent events (run status, badges, token debits, sync results)
+      responses:
+        "200":
+          description: SSE stream; each frame's data is a JSON Event.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        default: { $ref: "#/components/responses/Error" }
+
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer }
+
+  responses:
+    Error:
+      description: Unexpected error.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    NotFound:
+      description: Resource not found.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    ValidationError:
+      description: Request failed validation.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Conflict:
+      description: Request conflicts with current state.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ConflictProblem" }
+    OverBudget:
+      description: Token window budget exhausted; retry after reset_eta.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/OverBudgetProblem" }
+
+  schemas:
+    # Entity schemas: contracts/schemas/ (A-01).
+    Project: { $ref: "schemas/project.json" }
+    Task: { $ref: "schemas/task.json" }
+    Event: { $ref: "schemas/event.json" }
+    TokenLedgerEntry: { $ref: "schemas/token_ledger.json" }
+    Achievement: { $ref: "schemas/achievement.json" }
+
+    Problem:
+      type: object
+      description: RFC 7807 problem details.
+      required: [title, status]
+      properties:
+        type: { type: string, format: uri-reference, default: "about:blank" }
+        title: { type: string }
+        status: { type: integer, minimum: 400, maximum: 599 }
+        detail: { type: string }
+        instance: { type: string, format: uri-reference }
+      additionalProperties: true
+    ConflictProblem:
+      allOf:
+        - $ref: "#/components/schemas/Problem"
+        - type: object
+          properties:
+            conflict_ids:
+              type: array
+              items: { type: integer }
+    OverBudgetProblem:
+      allOf:
+        - $ref: "#/components/schemas/Problem"
+        - type: object
+          required: [reset_eta]
+          properties:
+            reset_eta: { type: string, format: date-time }
+
+    TaskStatus:
+      type: string
+      enum: [todo, doing, done, archived]
+    TaskPriority:
+      type: string
+      enum: [low, med, high]
+    ProjectStatus:
+      type: string
+      enum: [active, paused, done]
+
+    ProjectCreate:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1 }
+        slug: { type: string }
+        description: { type: string }
+        status: { $ref: "#/components/schemas/ProjectStatus" }
+        progress_override: { type: [number, "null"], minimum: 0, maximum: 100 }
+        repo_url: { type: [string, "null"] }
+        docs_url: { type: [string, "null"] }
+        local_path: { type: [string, "null"] }
+        tags:
+          type: array
+          items: { type: string }
+      additionalProperties: false
+    ProjectUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1 }
+        slug: { type: string }
+        description: { type: string }
+        status: { $ref: "#/components/schemas/ProjectStatus" }
+        progress_override: { type: [number, "null"], minimum: 0, maximum: 100 }
+        repo_url: { type: [string, "null"] }
+        docs_url: { type: [string, "null"] }
+        local_path: { type: [string, "null"] }
+        tags:
+          type: array
+          items: { type: string }
+      additionalProperties: false
+
+    TaskCreate:
+      type: object
+      required: [project_id, title]
+      properties:
+        project_id: { type: integer }
+        title: { type: string, minLength: 1 }
+        body: { type: [string, "null"] }
+        status: { $ref: "#/components/schemas/TaskStatus" }
+        priority: { $ref: "#/components/schemas/TaskPriority" }
+        tags:
+          type: array
+          items: { type: string }
+      additionalProperties: false
+    TaskUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        title: { type: string, minLength: 1 }
+        body: { type: [string, "null"] }
+        status: { $ref: "#/components/schemas/TaskStatus" }
+        priority: { $ref: "#/components/schemas/TaskPriority" }
+        tags:
+          type: array
+          items: { type: string }
+      additionalProperties: false
+
+    Tag:
+      type: object
+      required: [id, name, color]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        color: { type: string }
+    TagCreate:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1 }
+        color: { type: string }
+      additionalProperties: false
+    TagMerge:
+      type: object
+      required: [into_id]
+      properties:
+        into_id: { type: integer, description: Id of the tag that survives. }
+      additionalProperties: false
+
+    SearchResults:
+      type: object
+      required: [projects, tasks]
+      properties:
+        projects:
+          type: array
+          items: { $ref: "#/components/schemas/Project" }
+        tasks:
+          type: array
+          items: { $ref: "#/components/schemas/Task" }
+
+    TodoScanResult:
+      type: object
+      required: [files_scanned, created, completed, updated, archived]
+      properties:
+        files_scanned: { type: integer, minimum: 0 }
+        created: { type: integer, minimum: 0 }
+        completed: { type: integer, minimum: 0 }
+        updated: { type: integer, minimum: 0 }
+        archived: { type: integer, minimum: 0 }
+    Conflict:
+      type: object
+      required: [id, task_id, file_text, local_text, detected_at, resolved]
+      properties:
+        id: { type: integer }
+        task_id: { type: integer }
+        file_text: { type: string }
+        local_text: { type: string }
+        detected_at: { type: string, format: date-time }
+        resolved: { type: boolean }
+    ConflictResolution:
+      type: object
+      required: [keep]
+      properties:
+        keep: { type: string, enum: [file, local] }
+      additionalProperties: false
+
+    ClaudeRunStatus:
+      type: string
+      enum: [queued, running, awaiting_input, done, failed]
+    ClaudeRunCreate:
+      type: object
+      required: [task_id, mode]
+      properties:
+        task_id: { type: integer }
+        mode: { type: string, enum: [plan, execute] }
+      additionalProperties: false
+    ClaudeRunAccepted:
+      type: object
+      required: [run_id]
+      properties:
+        run_id: { type: integer }
+    ClaudeRunInput:
+      type: object
+      required: [answer]
+      properties:
+        answer: { type: string, minLength: 1 }
+      additionalProperties: false
+    ClaudeRun:
+      type: object
+      required: [id, task_id, status]
+      properties:
+        id: { type: integer }
+        task_id: { type: integer }
+        status: { $ref: "#/components/schemas/ClaudeRunStatus" }
+        prompt_context: { type: [object, "null"] }
+        result: { type: [object, "null"] }
+        error: { type: [string, "null"] }
+        started_at: { type: [string, "null"], format: date-time }
+        finished_at: { type: [string, "null"], format: date-time }
+    Suggestion:
+      type: object
+      required: [task_id, rationale]
+      properties:
+        task_id: { type: integer }
+        rationale: { type: string }
+
+    TokenStatus:
+      type: object
+      required: [window_usage, budget, remaining, reset_eta, burn_rate]
+      properties:
+        window_usage: { type: integer, minimum: 0 }
+        budget: { type: integer, minimum: 0 }
+        remaining: { type: integer }
+        reset_eta: { type: [string, "null"], format: date-time }
+        burn_rate: { type: number, minimum: 0 }
+
+    GamificationState:
+      type: object
+      required: [total_xp, level, current_streak, longest_streak]
+      properties:
+        total_xp: { type: integer, minimum: 0 }
+        level: { type: integer, minimum: 0 }
+        current_streak: { type: integer, minimum: 0 }
+        longest_streak: { type: integer, minimum: 0 }
+        last_active_date: { type: [string, "null"], format: date }
