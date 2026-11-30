@@ -1,0 +1,22 @@
+# Atlas CI on the local GitLab beside NightShift. Without a pipeline GitLab
+# cannot arm "merge when pipeline succeeds", so NightShift's auto-merge left
+# every Atlas MR open. The job runs the same command as the daemon gate
+# (nightshift.toml [[projects]] verify for 2026-07-Atlas-Todo), so CI and the
+# gate agree. The runner is a shell executor (no docker): no `image:`.
+stages: [test]
+
+# One pipeline per push: an MR branch runs only its MR pipeline.
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS && $CI_PIPELINE_SOURCE == "push"'
+      when: never
+    - if: '$CI_COMMIT_BRANCH'
+
+default:
+  interruptible: true
+
+pytest:
+  stage: test
+  script:
+    - uv run --no-project --directory project-atlas --with-requirements requirements.txt python -B -m pytest -q -p no:cacheprovider
