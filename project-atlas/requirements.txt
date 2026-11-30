@@ -8,3 +8,5 @@ httpx
 pytest
 jsonschema     # schema validation in tests/contract/test_schemas.py
 schemathesis   # contract testing against openapi.yaml
+openapi-spec-validator   # lints contracts/openapi.yaml against the OpenAPI 3.1 meta-schema
+pyyaml
