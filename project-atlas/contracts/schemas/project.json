@@ -1,1 +1,30 @@
-{ "$comment": "JSON Schema for project entity — populated Phase 1. Referenced by openapi.yaml and contract tests." }
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://atlas.local/contracts/schemas/project.json",
+  "title": "Project",
+  "description": "Project entity (docs/architecture.md section 6). Optional fields may be absent or null. slug is unique.",
+  "type": "object",
+  "properties": {
+    "id": { "type": "integer", "minimum": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "slug": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "status": { "enum": ["active", "paused", "done"] },
+    "progress_override": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+    "repo_url": { "type": ["string", "null"] },
+    "docs_url": { "type": ["string", "null"] },
+    "local_path": { "type": ["string", "null"] },
+    "created_at": { "type": "string", "format": "date-time" },
+    "updated_at": { "type": "string", "format": "date-time" }
+  },
+  "required": [
+    "id",
+    "name",
+    "slug",
+    "description",
+    "status",
+    "created_at",
+    "updated_at"
+  ],
+  "additionalProperties": false
+}

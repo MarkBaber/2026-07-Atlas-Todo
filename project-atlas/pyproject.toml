@@ -3,3 +3,6 @@ name = "project-atlas"
 version = "0.1.0"
 requires-python = ">=3.14"
 dependencies = []
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

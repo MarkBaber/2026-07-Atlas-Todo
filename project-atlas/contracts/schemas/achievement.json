@@ -1,1 +1,15 @@
-{ "$comment": "JSON Schema for achievement entity — populated Phase 1. Referenced by openapi.yaml and contract tests." }
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://atlas.local/contracts/schemas/achievement.json",
+  "title": "Achievement",
+  "description": "Unlocked achievement (docs/architecture.md section 6). Derived cache, rebuildable from Event; key is unique so unlocks are idempotent.",
+  "type": "object",
+  "properties": {
+    "id": { "type": "integer", "minimum": 1 },
+    "key": { "type": "string", "minLength": 1 },
+    "unlocked_at": { "type": "string", "format": "date-time" },
+    "event_id": { "type": "integer", "minimum": 1 }
+  },
+  "required": ["id", "key", "unlocked_at", "event_id"],
+  "additionalProperties": false
+}

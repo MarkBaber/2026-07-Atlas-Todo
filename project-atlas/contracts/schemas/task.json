@@ -1,1 +1,31 @@
-{ "$comment": "JSON Schema for task entity — populated Phase 1. Referenced by openapi.yaml and contract tests." }
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://atlas.local/contracts/schemas/task.json",
+  "title": "Task",
+  "description": "Task entity (docs/architecture.md section 6). Optional fields may be absent or null.",
+  "type": "object",
+  "properties": {
+    "id": { "type": "integer", "minimum": 1 },
+    "project_id": { "type": "integer", "minimum": 1 },
+    "title": { "type": "string", "minLength": 1 },
+    "body": { "type": ["string", "null"] },
+    "status": { "enum": ["todo", "doing", "done", "archived"] },
+    "priority": { "enum": ["low", "med", "high"] },
+    "source": { "enum": ["manual", "todo_md"] },
+    "source_ref": { "type": ["string", "null"], "description": "file + key" },
+    "completed_at": { "type": ["string", "null"], "format": "date-time" },
+    "created_at": { "type": "string", "format": "date-time" },
+    "updated_at": { "type": "string", "format": "date-time" }
+  },
+  "required": [
+    "id",
+    "project_id",
+    "title",
+    "status",
+    "priority",
+    "source",
+    "created_at",
+    "updated_at"
+  ],
+  "additionalProperties": false
+}
