@@ -1,1 +1,18 @@
-{ "$comment": "JSON Schema for token_ledger entity — populated Phase 1. Referenced by openapi.yaml and contract tests." }
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://atlas.local/contracts/schemas/token_ledger.json",
+  "title": "TokenLedger",
+  "description": "Token usage ledger row (docs/architecture.md section 6). run_id may be absent or null.",
+  "type": "object",
+  "properties": {
+    "id": { "type": "integer", "minimum": 1 },
+    "ts": { "type": "string", "format": "date-time" },
+    "run_id": { "type": ["integer", "null"], "minimum": 1 },
+    "model": { "type": "string", "minLength": 1 },
+    "input_tokens": { "type": "integer", "minimum": 0 },
+    "output_tokens": { "type": "integer", "minimum": 0 },
+    "source": { "enum": ["real", "sim"] }
+  },
+  "required": ["id", "ts", "model", "input_tokens", "output_tokens", "source"],
+  "additionalProperties": false
+}
