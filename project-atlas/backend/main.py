@@ -1,0 +1,63 @@
+# FastAPI app factory: routers mounted, RFC 7807 problem+json errors, SSE stub.
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse, StreamingResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from backend.api import claude, gamification, projects, search, tasks, tokens
+from backend.core.config import Settings, get_settings
+
+PROBLEM_JSON = "application/problem+json"
+
+
+def problem(status: int, title: str, detail: str | None = None, **extra) -> JSONResponse:
+    body: dict = {"type": "about:blank", "title": title, "status": status}
+    if detail is not None:
+        body["detail"] = detail
+    body.update(extra)
+    return JSONResponse(body, status_code=status, media_type=PROBLEM_JSON)
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    app = FastAPI(title="Atlas", version="0.1.0")
+    app.state.settings = settings
+
+    for module in (projects, tasks, search, claude, tokens, gamification):
+        app.include_router(module.router)
+
+    @app.get("/api/events/stream", tags=["events"])
+    async def stream_events() -> StreamingResponse:
+        async def frames():
+            yield ": connected\n\n"
+
+        return StreamingResponse(frames(), media_type="text/event-stream")
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error(request: Request, exc: StarletteHTTPException):
+        from http import HTTPStatus
+
+        try:
+            title = HTTPStatus(exc.status_code).phrase
+        except ValueError:
+            title = "Error"
+        return problem(exc.status_code, title, str(exc.detail), instance=request.url.path)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError):
+        return problem(
+            422,
+            "Unprocessable Entity",
+            "Request failed validation.",
+            instance=request.url.path,
+            errors=exc.errors(),
+        )
+
+    @app.exception_handler(Exception)
+    async def unhandled_error(request: Request, exc: Exception):
+        return problem(500, "Internal Server Error", instance=request.url.path)
+
+    return app
+
+
+app = create_app()
