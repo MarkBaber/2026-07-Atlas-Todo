@@ -479,7 +479,7 @@ value_rationale = "Atlas phase 3-claude-tokens task, priority med in the origina
 id = "CL-05"
 phase = 3
 priority = "low"
-status = "todo"
+status = "review"
 sim = true
 title = "sim_token_source.py dev usage generator"
 acceptance = "Emits ledger rows with source=sim; toggleable; no effect when disabled."
