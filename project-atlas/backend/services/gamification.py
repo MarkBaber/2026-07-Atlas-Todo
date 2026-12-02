@@ -31,6 +31,33 @@ BADGE_PREDICATES = {
 }
 
 
+def refresh(session: Any, tz: Optional[str] = "UTC") -> dict:
+    """Fold the event log, persist XpState and newly unlocked Achievements (idempotent)."""
+    from sqlalchemy import select
+
+    from backend.core.models import Achievement, Event, XpState
+
+    events = list(session.scalars(select(Event)))
+    result = fold(events, tz)
+    last_id = max((e.id for e in events), default=None)
+    st = session.get(XpState, 1)
+    if st is None:
+        st = XpState(id=1)
+        session.add(st)
+    st.total_xp = result["xp"]
+    st.level = result["level"]
+    st.current_streak = result["streaks"]["current"]
+    st.longest_streak = result["streaks"]["longest"]
+    la = result["streaks"]["last_active_date"]
+    st.last_active_date = date.fromisoformat(la) if la else None
+    have = set(session.scalars(select(Achievement.key)))
+    for key in result["badges"]:
+        if key not in have:
+            session.add(Achievement(key=key, event_id=last_id))
+    session.flush()
+    return result
+
+
 def level_for_xp(xp: int) -> int:
     """level = floor(sqrt(xp/100)), computed in integers (exact)."""
     return isqrt(max(xp, 0) // 100)
