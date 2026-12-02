@@ -6,12 +6,12 @@ from math import isqrt
 from typing import Any, Iterable, Optional
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.core import events as event_log
-from backend.core.models import Achievement
+from backend.core.models import Achievement, XpState
 
 PRIORITY_XP = {"low": 10, "med": 20, "high": 40}
 CLAUDE_RUN_XP = 5
@@ -144,6 +144,16 @@ def fold(events: Iterable[Any], tz: Optional[str] = "UTC") -> dict:
         },
         "badges": [k for k, pred in BADGE_PREDICATES.items() if pred(s)],
     }
+
+
+def rebuild_cache(session: Session, tz: Optional[str] = "UTC") -> dict:
+    """Admin path: drop the derived caches (XpState, Achievement) and rebuild them from
+    the event log through the same `refresh` path the API uses. Idempotent; returns the fold.
+    """
+    session.execute(delete(Achievement))
+    session.execute(delete(XpState))
+    session.flush()
+    return refresh(session, tz)
 
 
 def unlock_badge(
