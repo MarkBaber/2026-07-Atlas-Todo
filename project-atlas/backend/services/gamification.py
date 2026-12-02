@@ -1,9 +1,17 @@
 # Deterministic fold over event log -> badges/streaks/XP. No side effects; replayable.
 # Rules: docs/architecture.md section 9.
+# unlock_badge (bottom) is the only write path: idempotent Achievement insert + badge_unlocked event.
 from datetime import date, datetime, timedelta, timezone
 from math import isqrt
 from typing import Any, Iterable, Optional
 from zoneinfo import ZoneInfo
+
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from backend.core import events as event_log
+from backend.core.models import Achievement
 
 PRIORITY_XP = {"low": 10, "med": 20, "high": 40}
 CLAUDE_RUN_XP = 5
@@ -109,3 +117,35 @@ def fold(events: Iterable[Any], tz: Optional[str] = "UTC") -> dict:
         },
         "badges": [k for k, pred in BADGE_PREDICATES.items() if pred(s)],
     }
+
+
+def unlock_badge(
+    session: Session, key: str, ts: Optional[datetime] = None
+) -> Optional[Achievement]:
+    """Unlock badge `key` once. Returns the new Achievement, or None if already unlocked.
+
+    Idempotent: Achievement.key is unique, so a replay (or a race) can never create a
+    second row, and `badge_unlocked` is emitted only when a row was actually inserted.
+    """
+    if session.scalar(select(Achievement.id).where(Achievement.key == key)) is not None:
+        return None
+    ts = ts or datetime.now(timezone.utc)
+    achievement = Achievement(key=key, unlocked_at=event_log._utc_naive(ts))
+    try:
+        with session.begin_nested():
+            session.add(achievement)
+    except IntegrityError:
+        return None
+    event_log.emit(
+        session,
+        "badge_unlocked",
+        "achievement",
+        achievement.id,
+        {
+            "achievement_id": achievement.id,
+            "key": key,
+            "unlocked_at": achievement.unlocked_at.isoformat(),
+        },
+        ts=ts,
+    )
+    return achievement
