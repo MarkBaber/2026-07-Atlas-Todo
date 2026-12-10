@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.core import events as event_log
-from backend.core.models import Project, Tag, Task, TodoFile
+from backend.core.models import Conflict, Project, Tag, Task, TodoFile
 from backend.services import todo_discovery
 from backend.services.todo_parser import TodoItem, diff, parse
 
@@ -57,6 +57,59 @@ def _complete(session: Session, task: Task, now: datetime) -> None:
     )
 
 
+def _naive(dt: datetime) -> datetime:
+    return dt.astimezone(timezone.utc).replace(tzinfo=None) if dt.tzinfo else dt
+
+
+def _render(title: str, priority: str, tags, body: str | None) -> str:
+    """Markdown checklist line (+ indented body) so both sides of a conflict read alike."""
+    line = "- [ ] " + title
+    line += "".join(f" @{t}" for t in tags)
+    line += {"med": " !", "high": " !!"}.get(priority, "")
+    return "\n".join([line, *(f"  {b}" for b in (body or "").split("\n") if b)])
+
+
+def _record_conflict(session: Session, task: Task, it: TodoItem, now: datetime) -> int:
+    file_text = _render(task.title, it.priority, it.tags, _body(it))
+    local_text = _render(task.title, task.priority, [t.name for t in task.tags], task.body)
+    c = session.scalar(
+        select(Conflict).where(Conflict.task_id == task.id, Conflict.resolved.is_(False))
+    )
+    if c is None:
+        c = Conflict(task_id=task.id, file_text=file_text, local_text=local_text, detected_at=now)
+        session.add(c)
+    else:
+        c.file_text, c.local_text = file_text, local_text
+    session.flush()
+    return c.id
+
+
+def list_conflicts(session: Session) -> list[Conflict]:
+    return list(session.scalars(select(Conflict).order_by(Conflict.id)))
+
+
+def resolve_conflict(session: Session, conflict_id: int, keep: str) -> Conflict:
+    """keep=file applies the file's text to the task; keep=local leaves the task as is."""
+    c = session.get(Conflict, conflict_id)
+    if c is None:
+        raise LookupError(f"Conflict {conflict_id} not found.")
+    if keep == "file":
+        task = session.get(Task, c.task_id)
+        parsed = parse(c.file_text)
+        if task is not None and parsed:
+            it = parsed[0]
+            task.priority, task.body = it.priority, _body(it)
+            task.tags = _tags(session, it.tags)
+    elif keep == "local":
+        task = session.get(Task, c.task_id)
+        if task is not None:
+            # Counts as a fresh local edit, so a later scan cannot overwrite it silently.
+            task.updated_at = datetime.now(timezone.utc)
+    c.resolved = True
+    session.flush()
+    return c
+
+
 def sync_file(session: Session, path: str, project: Project, content_hash: str) -> dict:
     """Sync one TODO.md into the project's tasks; returns the todo_synced payload."""
     items = parse(Path(path).read_text(encoding="utf-8"))
@@ -84,6 +137,16 @@ def sync_file(session: Session, path: str, project: Project, content_hash: str) 
         )
     counts = {"created": 0, "completed": 0, "updated": 0, "archived": 0}
     now = datetime.now(timezone.utc)
+    tf = session.scalar(select(TodoFile).where(TodoFile.path == path))
+    # Tasks edited locally since the last scan: a file edit to them is a Conflict.
+    edited: set[str] = set()
+    if tf is not None and tf.last_scanned_at is not None:
+        last = _naive(tf.last_scanned_at)
+        edited = {r for r, t in by_ref.items() if _naive(t.updated_at) > last}
+    # An unresolved Conflict keeps its task protected on every later scan.
+    open_ids = set(session.scalars(select(Conflict.task_id).where(Conflict.resolved.is_(False))))
+    edited |= {r for r, t in by_ref.items() if t.id in open_ids}
+    conflict_ids: list[int] = []
     for op in diff(old, items):
         ref = _ref(path, op.key, op.key[2])
         it = op.item
@@ -111,6 +174,8 @@ def sync_file(session: Session, path: str, project: Project, content_hash: str) 
             counts["completed"] += 1
         elif op.op == "reopen":
             task.status, task.completed_at = "todo", None
+        elif op.op == "update" and ref in edited:
+            conflict_ids.append(_record_conflict(session, task, it, now))
         elif op.op == "update":
             task.priority, task.body = it.priority, _body(it)
             task.tags = _tags(session, it.tags)
@@ -120,13 +185,14 @@ def sync_file(session: Session, path: str, project: Project, content_hash: str) 
             counts["archived"] += 1
     session.flush()
 
-    tf = session.scalar(select(TodoFile).where(TodoFile.path == path))
     if tf is None:
         tf = TodoFile(project_id=project.id, path=path, content_hash=content_hash)
         session.add(tf)
-    tf.project_id, tf.content_hash, tf.last_scanned_at = project.id, content_hash, now
+    # Stamped after the last flush so our own writes never look like local edits.
+    tf.project_id, tf.content_hash = project.id, content_hash
+    tf.last_scanned_at = datetime.now(timezone.utc)
     session.flush()
-    payload = {"project_id": project.id, "path": path, **counts, "conflict_ids": []}
+    payload = {"project_id": project.id, "path": path, **counts, "conflict_ids": conflict_ids}
     event_log.emit(session, "todo_synced", "todo_file", tf.id, payload, ts=now)
     return payload
 
@@ -142,6 +208,7 @@ def scan(session: Session, roots: list[str], path: str | None = None) -> dict:
         known = {t.path: t.content_hash for t in session.scalars(select(TodoFile))}
         candidates = todo_discovery.discover(roots, known)
     result = {"files_scanned": 0, "created": 0, "completed": 0, "updated": 0, "archived": 0}
+    conflict_ids: list[int] = []
     for c in candidates:
         project = project_for(session, c.path)
         if project is None:
@@ -152,4 +219,7 @@ def scan(session: Session, roots: list[str], path: str | None = None) -> dict:
         result["files_scanned"] += 1
         for k in ("created", "completed", "updated", "archived"):
             result[k] += payload[k]
+        conflict_ids.extend(payload["conflict_ids"])
+    if conflict_ids:
+        result["conflict_ids"] = conflict_ids
     return result

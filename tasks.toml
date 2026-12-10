@@ -328,7 +328,7 @@ value_rationale = "Atlas phase 2-todo-ingestion task, priority med in the origin
 id = "TD-04"
 phase = 2
 priority = "low"
-status = "todo"
+status = "review"
 sim = true
 title = "Conflict detection plus /api/todo/conflicts and resolve"
 acceptance = "File-vs-local edit yields Conflict; resolve keep=file|local; contract tests."
