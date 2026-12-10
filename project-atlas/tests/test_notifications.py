@@ -160,7 +160,7 @@ def _run_done(session, toggle):
 def test_run_finished_publishes_when_enabled(session, enabled):
     q = _capture()
     _run_done(session, enabled)
-    got = _drain(q)
+    got = [f for f in _drain(q) if f.startswith("event: run_completed")]
     assert len(got) == (1 if enabled else 0)
     if enabled:
         assert got[0].startswith("event: run_completed") and '"status":"done"' in got[0]

@@ -3,6 +3,7 @@ import asyncio
 
 from sqlalchemy import select
 
+from backend.core.events import Event as LogEvent
 from backend.core.models import Event
 from backend.services import notifications, token_tracker
 
@@ -13,7 +14,7 @@ def tick(session, window_state: dict, notified: set, clock=None) -> None:
     clock = clock or notifications.SystemClock()
     token_tracker.check_window_reset(session, window_state, clock.now())
     notifications.check_streak_at_risk(
-        session, notifications.BROKER, list(session.scalars(select(Event))), clock,
+        session, notifications.BROKER, list(session.scalars(select(Event))) + list(session.scalars(select(LogEvent))), clock,
         notified=notified,
     )
 
