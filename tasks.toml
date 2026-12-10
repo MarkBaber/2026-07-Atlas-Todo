@@ -1005,3 +1005,28 @@ exit_criteria = [
 value = 4
 value_category = "leverage"
 value_rationale = "Oversight with ATLAS/NightShift: one page shows each app's health, deploy state and what the agents are doing to it (roadmap R2, chosen 2026-12-10)."
+
+[[task]]
+id = "HL-06"
+phase = 6
+priority = "med"
+status = "todo"
+sim = true
+title = "New app form on the Apps page: create a homelab project by playing the hl:new-app job"
+acceptance = "The Apps page has a New app form (name, title, optional port and brief) that starts catana/homelab's hl:new-app pipeline job through GitLab and follows it to completion."
+depends = ["HL-02", "HL-03"]
+routing = "impl"
+touches = ["project-atlas/backend/services/homelab.py", "project-atlas/backend/api/apps.py", "project-atlas/contracts/openapi.yaml", "project-atlas/frontend/apps.html", "project-atlas/frontend/static/js/apps.js", "project-atlas/tests/test_new_app.py"]
+description = """Depends on catana/homelab HLN-06 (the manual `hl:new-app` job), which must be merged before this works against the real GitLab. Build against SimGitLab until then.
+
+POST /api/apps/new takes {name, title?, port?, brief?}. Validate name against [a-z][a-z0-9-]{1,30} and refuse a name already in the inventory (409). Then create a pipeline on catana/homelab's default branch with variables APP_NAME, APP_TITLE, APP_PORT and APP_BRIEF (POST /projects/:id/pipeline, variables as key/value pairs), find the hl:new-app job in it and play it. Return {pipeline_id, job_id}. Reuse the job status and log-tail endpoint from HL-02 to follow it; the homelab project id comes from the same settings as HL-01.
+
+Add a "New app" button and a small form to the Apps page. After submit, show the job's status and log tail in the same panel the other actions use, then refresh the list so the new app appears once its apps.toml MR has merged. Show the log's last lines on failure. No new credentials: it uses the existing GITLAB_TOKEN. SimGitLab gains a canned pipeline-create and job-play response."""
+exit_criteria = [
+  "project-atlas/tests/test_new_app.py: POST /api/apps/new rejects an invalid name (422) and an existing app (409), and otherwise creates a pipeline with the four variables and plays hl:new-app",
+  "project-atlas/tests/test_new_app.py: apps.js posts to /api/apps/new and polls the jobs endpoint",
+  "The project verify gate (pytest in project-atlas, contract tests included) is green",
+]
+value = 3
+value_category = "leverage"
+value_rationale = "Creating a project is a button on the homelab front door (operator request 2026-12-10)."
