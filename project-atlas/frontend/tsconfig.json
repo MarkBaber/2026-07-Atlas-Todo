@@ -1,0 +1,12 @@
+{
+  "extends": "@tsconfig/svelte/tsconfig.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "types": ["node", "vite/client", "vitest/globals", "@testing-library/jest-dom"],
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  "include": ["spa/src/**/*.ts", "spa/src/**/*.svelte", "vite.config.ts"]
+}
