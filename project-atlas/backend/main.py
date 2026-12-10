@@ -10,6 +10,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from backend.api import apps, claude, gamification, projects, search, tags, tasks, todo, tokens
 from backend.core.config import Settings, get_settings
+from backend.core import models
+from backend.core.database import get_engine, init_db
 
 PROBLEM_JSON = "application/problem+json"
 FRONTEND_DIR = Path(__file__).resolve().parents[1] / "frontend"
@@ -70,6 +72,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # after create_app) keep precedence, and index.html stays reachable.
     @asynccontextmanager
     async def lifespan(_: FastAPI):
+        # Create tables on first start (the production volume starts empty). Two
+        # declarative bases exist: core.models and core.database (events log).
+        models.Base.metadata.create_all(get_engine())
+        init_db()
         if FRONTEND_DIR.is_dir():
             app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
         yield
