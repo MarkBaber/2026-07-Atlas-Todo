@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://atlas.local/contracts/schemas/app.json",
+  "title": "App",
+  "description": "Homelab app: inventory entry plus deploy state, live health and GitLab facts.",
+  "type": "object",
+  "properties": {
+    "name": { "type": "string", "minLength": 1 },
+    "title": { "type": "string" },
+    "description": { "type": "string" },
+    "url": { "type": "string" },
+    "public_url": { "type": ["string", "null"] },
+    "health": { "enum": ["up", "down", "error"] },
+    "deployed": {
+      "type": "object",
+      "properties": {
+        "sha": { "type": ["string", "null"] },
+        "previous": { "type": ["string", "null"] },
+        "at": { "type": ["string", "null"] }
+      },
+      "required": ["sha", "previous", "at"],
+      "additionalProperties": false
+    },
+    "main": {
+      "type": "object",
+      "properties": {
+        "sha": { "type": ["string", "null"] },
+        "behind": { "type": ["integer", "null"], "minimum": 0 },
+        "pipeline_id": { "type": ["integer", "null"] },
+        "pipeline_status": { "type": ["string", "null"] }
+      },
+      "required": ["sha", "behind", "pipeline_id", "pipeline_status"],
+      "additionalProperties": false
+    },
+    "history": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": { "type": "string" },
+          "action": { "type": "string" },
+          "sha": { "type": ["string", "null"] },
+          "result": { "type": "string" }
+        }
+      }
+    }
+  },
+  "required": ["name", "title", "description", "url", "public_url", "health", "deployed", "main", "history"],
+  "additionalProperties": false
+}
