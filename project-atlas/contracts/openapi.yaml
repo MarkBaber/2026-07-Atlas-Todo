@@ -484,6 +484,21 @@ paths:
                 items: { $ref: "#/components/schemas/Achievement" }
         default: { $ref: "#/components/responses/Error" }
 
+  /api/apps:
+    get:
+      tags: [apps]
+      operationId: listApps
+      summary: Homelab apps with deploy state, health and GitLab facts
+      responses:
+        "200":
+          description: Apps from apps.toml; empty when it is missing.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/App" }
+        default: { $ref: "#/components/responses/Error" }
+
   /api/events/stream:
     get:
       tags: [events]
@@ -540,6 +555,7 @@ components:
     Event: { $ref: "schemas/event.json" }
     TokenLedgerEntry: { $ref: "schemas/token_ledger.json" }
     Achievement: { $ref: "schemas/achievement.json" }
+    App: { $ref: "schemas/app.json" }
 
     Problem:
       type: object

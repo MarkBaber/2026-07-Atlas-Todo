@@ -14,6 +14,10 @@ class Settings(BaseSettings):
     TOKEN_WINDOW_HOURS: int = 5
     TOKEN_WINDOW_BUDGET: int = 1_000_000
     TODO_SCAN_ROOTS: str = ""  # colon-separated dirs to discover TODO.md files
+    HOMELAB_APPS_TOML: str = "/srv/homelab/current/apps.toml"
+    HOMELAB_STATE_DIR: str = "/srv/homelab/state"
+    GITLAB_URL: str = "http://nightshift-vm"
+    GITLAB_TOKEN: str = ""  # empty -> simulated GitLab answers
     HOST: str = "127.0.0.1"
     PORT: int = 8000
 

@@ -27,6 +27,7 @@ EXPECTED = {
     ("get", "/api/tokens/status"), ("get", "/api/tokens/ledger"),
     ("get", "/api/gamification/state"), ("get", "/api/gamification/achievements"),
     ("get", "/api/events/stream"),
+    ("get", "/api/apps"),
 }
 METHODS = {"get", "put", "post", "delete", "patch", "options", "head", "trace"}
 
