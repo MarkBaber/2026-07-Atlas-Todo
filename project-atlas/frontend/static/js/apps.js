@@ -1,5 +1,6 @@
 // Apps page: the homelab front door. Plain JS, no build step.
-// Uses GET /api/apps, POST /api/apps/{name}/actions/{action}, GET /api/apps/{name}/jobs/{id}.
+// Uses GET /api/apps, POST /api/apps/{name}/actions/{action}, GET /api/apps/{name}/jobs/{id},
+// POST /api/apps/new and GET /api/apps/new/jobs/{id}.
 'use strict';
 
 const APPS_REFRESH_MS = 30000;
@@ -147,10 +148,43 @@ async function startAction(app, action) {
   }
 }
 
+async function startNewApp(body) {
+  clearTimeout(jobTimer);
+  showPanel('new app ' + body.name);
+  try {
+    const res = await fetch('/api/apps/new', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      let detail = 'HTTP ' + res.status;
+      try { const p = await res.json(); if (p.detail) detail += ': ' + (typeof p.detail === 'string' ? p.detail : 'invalid input'); } catch (e) { /* no body */ }
+      throw new Error(detail);
+    }
+    const job = await res.json();
+    pollJob(null, job.job_id);
+  } catch (e) {
+    document.getElementById('job-status').textContent = 'failed to start: ' + e.message;
+  }
+}
+
+function submitNewApp(ev) {
+  ev.preventDefault();
+  const val = id => document.getElementById(id).value.trim();
+  const body = { name: val('new-app-name') };
+  if (val('new-app-title')) body.title = val('new-app-title');
+  if (val('new-app-port')) body.port = Number(val('new-app-port'));
+  if (val('new-app-brief')) body.brief = val('new-app-brief');
+  startNewApp(body);
+}
+
+// name === null polls the homelab project's job (the hl:new-app run).
 async function pollJob(name, jobId) {
   let done = false;
   try {
-    const res = await fetch('/api/apps/' + encodeURIComponent(name) + '/jobs/' + jobId);
+    const base = name === null ? '/api/apps/new' : '/api/apps/' + encodeURIComponent(name);
+    const res = await fetch(base + '/jobs/' + jobId);
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const job = await res.json();
     document.getElementById('job-status').textContent = job.status;
@@ -171,5 +205,10 @@ document.getElementById('job-close').addEventListener('click', () => {
   clearTimeout(jobTimer);
   document.getElementById('job-panel').hidden = true;
 });
+document.getElementById('new-app-toggle').addEventListener('click', () => {
+  const form = document.getElementById('new-app-form');
+  form.hidden = !form.hidden;
+});
+document.getElementById('new-app-form').addEventListener('submit', submitNewApp);
 loadApps();
 setInterval(loadApps, APPS_REFRESH_MS);

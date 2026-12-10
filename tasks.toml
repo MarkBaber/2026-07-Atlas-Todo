@@ -1010,13 +1010,13 @@ value_rationale = "Oversight with ATLAS/NightShift: one page shows each app's he
 id = "HL-06"
 phase = 6
 priority = "med"
-status = "todo"
+status = "done"
 sim = true
 title = "New app form on the Apps page: create a homelab project by playing the hl:new-app job"
 acceptance = "The Apps page has a New app form (name, title, optional port and brief) that starts catana/homelab's hl:new-app pipeline job through GitLab and follows it to completion."
 depends = ["HL-02", "HL-03"]
 routing = "impl"
-touches = ["project-atlas/backend/services/homelab.py", "project-atlas/backend/api/apps.py", "project-atlas/contracts/openapi.yaml", "project-atlas/frontend/apps.html", "project-atlas/frontend/static/js/apps.js", "project-atlas/tests/test_new_app.py"]
+touches = ["project-atlas/frontend/static/js/app.js", "project-atlas/tests/contract/test_openapi_contract.py", "project-atlas/backend/services/homelab.py", "project-atlas/backend/api/apps.py", "project-atlas/contracts/openapi.yaml", "project-atlas/frontend/apps.html", "project-atlas/frontend/static/js/apps.js", "project-atlas/tests/test_new_app.py"]
 description = """Depends on catana/homelab HLN-06 (the manual `hl:new-app` job), which must be merged before this works against the real GitLab. Build against SimGitLab until then.
 
 POST /api/apps/new takes {name, title?, port?, brief?}. Validate name against [a-z][a-z0-9-]{1,30} and refuse a name already in the inventory (409). Then create a pipeline on catana/homelab's default branch with variables APP_NAME, APP_TITLE, APP_PORT and APP_BRIEF (POST /projects/:id/pipeline, variables as key/value pairs), find the hl:new-app job in it and play it. Return {pipeline_id, job_id}. Reuse the job status and log-tail endpoint from HL-02 to follow it; the homelab project id comes from the same settings as HL-01.

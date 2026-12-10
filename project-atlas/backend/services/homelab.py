@@ -26,6 +26,11 @@ ACTION_JOBS = {
     "backup": "hl:backup",
     "logs": "hl:logs",
 }
+HOMELAB_PROJECT = "catana/homelab"
+HOMELAB_REF = "main"
+NEW_APP_JOB = "hl:new-app"
+NAME_RE = re.compile(r"[a-z][a-z0-9-]{1,30}")
+BRIEF_MAX = 8000
 ACTIVE_JOB = {"created", "pending", "running", "preparing", "waiting_for_resource", "scheduled"}
 ACTIVE_PIPELINE = ACTIVE_JOB
 
@@ -48,6 +53,8 @@ class GitLab(Protocol):
     def pipeline_jobs(self, project: str, pipeline_id: int) -> list[dict]: ...
 
     def play_job(self, project: str, job_id: int) -> dict: ...
+
+    def create_pipeline(self, project: str, ref: str, variables: dict[str, str]) -> dict: ...
 
     def retry_job(self, project: str, job_id: int) -> dict: ...
 
@@ -115,7 +122,8 @@ class SimGitLab:
             {"id": 10 + i, "name": n, "status": "manual" if n != "hl:rollback" else "success",
              "web_url": f"http://gitlab.sim/jobs/{10 + i}"}
             for i, n in enumerate(ACTION_JOBS.values())
-        ]
+        ] + [{"id": 20, "name": NEW_APP_JOB, "status": "manual",
+              "web_url": "http://gitlab.sim/jobs/20"}]
         self.trace = trace
         self.calls: list[tuple] = []
 
@@ -129,6 +137,10 @@ class SimGitLab:
     def play_job(self, project: str, job_id: int) -> dict:
         self.calls.append(("play", project, job_id))
         return {**(self._find(job_id) or {"id": job_id}), "status": "pending"}
+
+    def create_pipeline(self, project: str, ref: str, variables: dict[str, str]) -> dict:
+        self.calls.append(("create_pipeline", project, ref, dict(variables)))
+        return {"id": 99, "status": "created", "ref": ref}
 
     def retry_job(self, project: str, job_id: int) -> dict:
         self.calls.append(("retry", project, job_id))
@@ -205,6 +217,15 @@ class HttpGitLab:
 
     def play_job(self, project: str, job_id: int) -> dict:
         r = self.client.post(f"{self.base}/projects/{self._pid(project)}/jobs/{job_id}/play")
+        r.raise_for_status()
+        return r.json()
+
+    def create_pipeline(self, project: str, ref: str, variables: dict[str, str]) -> dict:
+        r = self.client.post(
+            f"{self.base}/projects/{self._pid(project)}/pipeline",
+            json={"ref": ref, "variables": [
+                {"key": k, "value": v, "variable_type": "env_var"} for k, v in variables.items()]},
+        )
         r.raise_for_status()
         return r.json()
 
@@ -462,11 +483,7 @@ def clean_log(text: str, limit: int = LOG_LINES) -> str:
     return "\n".join(lines[-limit:])
 
 
-def job_status(
-    settings: Settings, name: str, job_id: int, gitlab: Optional[GitLab] = None
-) -> dict:
-    project = _app_project(settings, name)
-    gitlab = gitlab or make_gitlab(settings)
+def _job_status(project: str, job_id: int, gitlab: GitLab) -> dict:
     try:
         job = gitlab.get_job(project, job_id)
         if job is None:
@@ -475,3 +492,56 @@ def job_status(
     except httpx.HTTPError as e:
         raise HomelabError(502, f"GitLab request failed: {e}") from e
     return {"status": job.get("status"), "web_url": job.get("web_url"), "log": clean_log(trace)}
+
+
+def job_status(
+    settings: Settings, name: str, job_id: int, gitlab: Optional[GitLab] = None
+) -> dict:
+    project = _app_project(settings, name)
+    return _job_status(project, job_id, gitlab or make_gitlab(settings))
+
+
+def new_app_job_status(settings: Settings, job_id: int, gitlab: Optional[GitLab] = None) -> dict:
+    """Status and log tail of a job in the homelab project (the hl:new-app run)."""
+    return _job_status(HOMELAB_PROJECT, job_id, gitlab or make_gitlab(settings))
+
+
+def new_app(
+    settings: Settings,
+    name: str,
+    title: str = "",
+    port: Optional[int] = None,
+    brief: str = "",
+    gitlab: Optional[GitLab] = None,
+) -> dict:
+    """Start catana/homelab's hl:new-app: a pipeline on main with the APP_* variables."""
+    if not NAME_RE.fullmatch(name):
+        raise HomelabError(422, "name must match [a-z][a-z0-9-]{1,30}.")
+    if name == "new":  # would shadow the /api/apps/new routes
+        raise HomelabError(422, "'new' is a reserved name.")
+    if len(brief) > BRIEF_MAX:
+        raise HomelabError(422, f"brief is limited to {BRIEF_MAX} characters.")
+    try:
+        with open(settings.HOMELAB_APPS_TOML, "rb") as f:
+            existing = tomllib.load(f).get("apps", {})
+    except (OSError, tomllib.TOMLDecodeError):
+        existing = {}
+    if name in existing:
+        raise HomelabError(409, f"App '{name}' already exists.")
+    gitlab = gitlab or make_gitlab(settings)
+    variables = {
+        "APP_NAME": name,
+        "APP_TITLE": title,
+        "APP_PORT": "" if port is None else str(port),
+        "APP_BRIEF": brief,
+    }
+    try:
+        pipeline = gitlab.create_pipeline(HOMELAB_PROJECT, HOMELAB_REF, variables)
+        jobs = [j for j in gitlab.pipeline_jobs(HOMELAB_PROJECT, pipeline["id"])
+                if j.get("name") == NEW_APP_JOB]
+        if not jobs:
+            raise HomelabError(409, f"{NEW_APP_JOB} is missing from the new pipeline.")
+        job = gitlab.play_job(HOMELAB_PROJECT, jobs[0]["id"])
+    except httpx.HTTPError as e:
+        raise HomelabError(502, f"GitLab request failed: {e}") from e
+    return {"pipeline_id": pipeline["id"], "job_id": job.get("id", jobs[0]["id"])}

@@ -72,6 +72,8 @@ const OPERATIONS = Object.freeze({
   completeTask: ['POST', '/api/tasks/{id}/complete'],
   search: ['GET', '/api/search'],
   listApps: ['GET', '/api/apps'],
+  createApp: ['POST', '/api/apps/new'],
+  getNewAppJob: ['GET', '/api/apps/new/jobs/{job_id}'],
   runAppAction: ['POST', '/api/apps/{name}/actions/{action}'],
   getAppJob: ['GET', '/api/apps/{name}/jobs/{job_id}'],
   listTags: ['GET', '/api/tags'],
