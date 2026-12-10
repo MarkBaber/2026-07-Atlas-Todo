@@ -92,6 +92,34 @@ def test_polling_fallback_interval_is_ten_seconds():
     assert "10 s" in ARCH or "10 s" in SSE_DOC
 
 
+def _connect_events() -> str:
+    return APP.split("function connectEvents() {")[1].split("\n}\n")[0]
+
+
+def test_sse_error_engages_polling_fallback():
+    # EventSource error -> mark the stream as errored and start the 10 s poll.
+    onerror = _connect_events().split("source.onerror = () => {")[1].split("};")[0]
+    assert "errored = true" in onerror
+    assert "startPolling()" in onerror
+
+
+def test_sse_recovery_stops_polling_and_refetches_once():
+    # Stream opens again -> stop polling; refetch REST state only if an error preceded it.
+    onopen = _connect_events().split("source.onopen = () => {")[1].split("};")[0]
+    assert "stopPolling()" in onopen
+    assert "if (errored)" in onopen
+    assert "errored = false" in onopen
+    assert "refreshAll()" in onopen
+
+
+def test_polling_timer_runs_refresh_every_poll_ms_and_is_idempotent():
+    body = _connect_events()
+    # Only one interval exists at a time, and it is cleared when the stream recovers.
+    assert "setInterval(() => void refreshAll(), POLL_MS)" in body
+    assert "if (pollTimer === null)" in body
+    assert "clearInterval(pollTimer)" in body
+
+
 def test_routes_match_architecture_pages():
     assert "#/" in ARCH and "#/p/{slug}" in ARCH
     for path in ("'/settings'", "'/achievements'", "'/p/'"):
