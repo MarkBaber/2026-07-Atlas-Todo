@@ -4,7 +4,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from backend.api import claude, gamification, projects, search, tasks, todo, tokens
+from backend.api import claude, gamification, projects, search, tags, tasks, todo, tokens
 from backend.core.config import Settings, get_settings
 
 PROBLEM_JSON = "application/problem+json"
@@ -23,7 +23,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="Atlas", version="0.1.0")
     app.state.settings = settings
 
-    for module in (projects, tasks, todo, search, claude, tokens, gamification):
+    for module in (projects, tasks, tags, todo, search, claude, tokens, gamification):
         app.include_router(module.router)
 
     @app.get("/api/events/stream", tags=["events"])
