@@ -970,3 +970,34 @@ exit_criteria = [
 value = 4
 value_category = "leverage"
 value_rationale = "Puts the Apps page in production: ATLAS is homelab app #1 and deploys through the same buttons it shows."
+
+[[task]]
+id = "HL-05"
+phase = 6
+priority = "med"
+status = "todo"
+sim = true
+title = "Oversight on the Apps page: each app's NightShift backlog and open MRs (roadmap R2)"
+acceptance = "Each app card shows its open MRs with pipeline status and its NightShift task counts by status, read through GitLab."
+depends = ["HL-01", "HL-03"]
+routing = "impl"
+touches = ["project-atlas/backend/services/homelab.py", "project-atlas/backend/api/apps.py", "project-atlas/contracts/openapi.yaml", "project-atlas/frontend/static/js/apps.js", "project-atlas/frontend/static/css/style.css", "project-atlas/tests/test_homelab_oversight.py"]
+description = """ATLAS becomes the oversight view: for each app, what NightShift is doing and what is waiting for review. Everything comes through the GitLab protocol from HL-01. The NightShift daemon API listens only on 127.0.0.1 on nightshift-vm, so it is unreachable from homeos and must not be used.
+
+Add `work` to each GET /api/apps entry:
+- open_mrs: GET /projects/:id/merge_requests?state=opened&per_page=20. Each entry is {iid, title, web_url, source_branch, pipeline_status from head_pipeline, task_id}. task_id is parsed from a task/<ID>-... branch or a leading [AREA][ID] in the title, otherwise null.
+- tasks: counts of todo, doing, review, blocked and done in the project's task manifest on main. Read tasks.toml with GET /projects/:id/repository/files/tasks.toml/raw?ref=main; if that file is missing, read the tasks/ directory (repository/tree?path=tasks, then each *.toml raw, skipping _meta.toml and archive/). Parse with tomllib; [[task]] tables carry `status`.
+- next: up to 3 todo task ids and titles in file order whose depends are all done.
+
+Cache the per-app work for 60 s in-process so the 30 s page refresh does not hammer GitLab. GitLab errors make work null, never a 500. SimGitLab gains canned MRs and a canned manifest. Add the schema to contracts/openapi.yaml.
+
+In apps.js, show a compact row on each card: "<n> MRs open" (each linked, with a pipeline dot), "<review> to review · <todo> todo · <blocked> blocked", and the next task ids. Clicking it expands the list."""
+exit_criteria = [
+  "project-atlas/tests/test_homelab_oversight.py: an app's work lists its open MRs with pipeline status and parses task ids from task/<ID>- branches and [AREA][ID] titles",
+  "project-atlas/tests/test_homelab_oversight.py: task counts by status and the next ready todo ids come from a tasks.toml manifest, and from a tasks/ directory when tasks.toml is absent",
+  "project-atlas/tests/test_homelab_oversight.py: a GitLab error gives work null and GET /api/apps still returns 200",
+  "The project verify gate (pytest in project-atlas, contract tests included) is green",
+]
+value = 4
+value_category = "leverage"
+value_rationale = "Oversight with ATLAS/NightShift: one page shows each app's health, deploy state and what the agents are doing to it (roadmap R2, chosen 2026-12-10)."
