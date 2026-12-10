@@ -5,5 +5,16 @@
   <ul id="achievement-grid" class="badge-grid"></ul>
 </section>
 <div id="badge-toast" class="badge-toast" role="status" aria-live="polite" hidden></div>
+<section id="token-widget" data-token-widget data-level="ok" aria-label="Token budget">
+  <h2>Token budget <span data-token-estimated>estimated</span></h2>
+  <p data-token-state>Loading token status…</p>
+  <progress data-token-meter max="1" value="0"></progress>
+  <p><span data-token-usage></span> · <span data-token-remaining></span></p>
+  <p data-token-countdown></p>
+  <span data-run-gate title="">
+    <button type="button" data-run disabled>Run with Claude</button>
+  </span>
+</section>
 <script src="static/js/app.js"></script>
+<script src="static/js/token_widget.js"></script>
 <script src="static/js/achievements.js"></script>
