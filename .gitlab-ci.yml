@@ -20,3 +20,7 @@ pytest:
   stage: test
   script:
     - uv run --no-project --directory project-atlas --with-requirements requirements.txt python -B -m pytest -q -p no:cacheprovider
+
+include:
+  - project: catana/homelab
+    file: ci/deploy.gitlab-ci.yml
