@@ -328,7 +328,7 @@ value_rationale = "Atlas phase 2-todo-ingestion task, priority med in the origin
 id = "TD-04"
 phase = 2
 priority = "low"
-status = "review"
+status = "done"
 sim = true
 title = "Conflict detection plus /api/todo/conflicts and resolve"
 acceptance = "File-vs-local edit yields Conflict; resolve keep=file|local; contract tests."
@@ -682,7 +682,7 @@ value_rationale = "Atlas phase 5-frontend task, priority low in the original bac
 id = "FE-05"
 phase = 5
 priority = "low"
-status = "review"
+status = "done"
 notes = "restarted fresh after a persistent merge conflict in project-atlas/frontend/index.html (conflict repair skipped: budget); prior work at refs/nightshift/discarded/FE-05/20261210T172007Z"
 title = "Token widget (poll plus SSE, countdown, warn and block states)"
 acceptance = "Run button disabled with tooltip when blocked; estimated label shown."
