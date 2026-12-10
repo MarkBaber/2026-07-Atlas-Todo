@@ -201,7 +201,8 @@ const store = createStore({
   tokens: null, // TokenStatus once loaded
   gamification: null, // GamificationState once loaded
   achievements: null, // Achievement[] once loaded
-  runs: {}, // run id -> run record (from SSE and GET /api/claude/runs/{id})
+  badgeToast: null, // last badge_unlocked payload (drives the toast)
+  runs: {},// run id -> run record (from SSE and GET /api/claude/runs/{id})
   streakAtRisk: null, // last streak_at_risk payload
   lastSync: null, // last todo_synced payload
 });
@@ -321,6 +322,7 @@ function reduceEvent(name, payload) {
       break;
     }
     case 'badge_unlocked':
+      store.commit({ badgeToast: payload });
       void loadAchievements().catch(warn);
       void loadGamification().catch(warn);
       break;

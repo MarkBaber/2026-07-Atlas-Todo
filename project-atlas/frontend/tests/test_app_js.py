@@ -126,6 +126,34 @@ def test_routes_match_architecture_pages():
         assert path in APP, f"router lacks {path}"
 
 
+VIEW = (ROOT / "frontend" / "static" / "js" / "achievements.js").read_text(encoding="utf-8")
+INDEX = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
+
+
+def test_badge_unlocked_commits_toast_payload_in_mutation_region():
+    # SSE badge_unlocked -> store.badgeToast (commit stays inside the mutation region).
+    assert "badgeToast: null" in APP
+    reducer = _mutation_region().split("case 'badge_unlocked':")[1].split("case 'todo_synced':")[0]
+    assert "store.commit({ badgeToast: payload })" in reducer
+    assert "loadAchievements()" in reducer
+
+
+def test_achievements_view_is_read_only_and_renders_from_store():
+    # Grid comes from store.achievements (filled by GET /api/gamification/achievements).
+    assert "store.subscribe" in VIEW and "achievements" in VIEW and "badgeToast" in VIEW
+    assert "fetch(" not in VIEW
+    assert "commit(" not in VIEW
+    assert "localStorage" not in VIEW and "sessionStorage" not in VIEW
+    # Badge keys and dates are untrusted text: never parse them as HTML.
+    assert "innerHTML" not in VIEW
+
+
+def test_index_loads_app_before_achievements_view_and_has_roots():
+    assert INDEX.index("static/js/app.js") < INDEX.index("static/js/achievements.js")
+    assert 'id="achievement-grid"' in INDEX
+    assert 'id="badge-toast"' in INDEX
+
+
 def test_manual_smoke_checklist_is_committed():
     # FE-01 acceptance: the manual smoke checklist ships with the change, not only in a chat message.
     checklist = (ROOT / "frontend" / "SMOKE-FE-01.md").read_text(encoding="utf-8")
