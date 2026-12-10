@@ -3,7 +3,7 @@ import os
 from contextlib import contextmanager
 from typing import Iterator, Optional
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -21,7 +21,14 @@ def get_database_url() -> str:
 def make_engine(url: Optional[str] = None) -> Engine:
     url = url or get_database_url()
     kwargs = {"connect_args": {"check_same_thread": False}} if url.startswith("sqlite") else {}
-    return create_engine(url, **kwargs)
+    engine = create_engine(url, **kwargs)
+    if url.startswith("sqlite"):
+        # SQLite ignores ON DELETE CASCADE unless foreign keys are enabled per connection.
+        @event.listens_for(engine, "connect")
+        def _fk_on(dbapi_conn, _record):
+            dbapi_conn.execute("PRAGMA foreign_keys=ON")
+
+    return engine
 
 
 _engine: Optional[Engine] = None
