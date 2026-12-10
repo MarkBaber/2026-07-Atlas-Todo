@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://atlas.local/contracts/schemas/token_correction.json",
+  "title": "TokenCorrectionRequest",
+  "description": "Manual ledger correction: appends an audited, signed-delta row (source 'correction'); never edits existing rows.",
+  "type": "object",
+  "properties": {
+    "delta": {
+      "type": "integer",
+      "not": {
+        "const": 0
+      }
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    }
+  },
+  "required": [
+    "delta",
+    "reason"
+  ],
+  "additionalProperties": false
+}

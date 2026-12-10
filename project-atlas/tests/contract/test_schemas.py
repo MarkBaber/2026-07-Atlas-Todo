@@ -109,4 +109,4 @@ def test_enums_match_section_6() -> None:
     assert load("task")["properties"]["priority"]["enum"] == ["low", "med", "high"]
     assert load("task")["properties"]["source"]["enum"] == ["manual", "todo_md"]
     assert load("project")["properties"]["status"]["enum"] == ["active", "paused", "done"]
-    assert load("token_ledger")["properties"]["source"]["enum"] == ["real", "sim"]
+    assert load("token_ledger")["properties"]["source"]["enum"] == ["real", "sim", "correction"]

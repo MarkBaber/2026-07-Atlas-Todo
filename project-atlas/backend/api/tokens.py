@@ -3,6 +3,8 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Request, Response
+from fastapi import HTTPException
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
 from backend.core.database import session_scope
@@ -57,3 +59,39 @@ def token_ledger(response: Response, since: Optional[datetime] = None) -> list[d
                 }
             )
         return out
+
+
+class CorrectionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    delta: int
+    reason: str = Field(min_length=1, max_length=80)
+
+
+@router.post(
+    "/ledger/correction",
+    status_code=201,
+    summary="Append an audited ledger correction (signed delta)",
+    description="Appends a new row (source 'correction', delta in input_tokens, reason in model); never edits existing rows.",
+)
+def token_correction(body: CorrectionIn, response: Response) -> dict:
+    if body.delta == 0:
+        raise HTTPException(422, "delta must be non-zero")
+    response.headers[ESTIMATE_HEADER] = "true"
+    with session_scope() as session:
+        row = TokenLedger(
+            model=body.reason,
+            input_tokens=body.delta,
+            output_tokens=0,
+            source="correction",
+        )
+        session.add(row)
+        session.flush()
+        return {
+            "id": row.id,
+            "ts": token_tracker._utc(row.ts).isoformat(),
+            "run_id": None,
+            "model": row.model,
+            "input_tokens": row.input_tokens,
+            "output_tokens": row.output_tokens,
+            "source": row.source,
+        }

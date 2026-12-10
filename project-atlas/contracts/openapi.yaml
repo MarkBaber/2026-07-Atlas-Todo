@@ -456,6 +456,54 @@ paths:
                 items: { $ref: "#/components/schemas/TokenLedgerEntry" }
         "422": { $ref: "#/components/responses/ValidationError" }
 
+  /api/tokens/ledger/correction:
+    post:
+      tags: [tokens]
+      operationId: createTokenCorrection
+      summary: Append an audited ledger correction (signed delta)
+      description: Appends a new row with source `correction`; existing rows are never edited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "schemas/token_correction.json" }
+      responses:
+        "201":
+          description: The appended correction row.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TokenLedgerEntry" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /api/prefs:
+    get:
+      tags: [prefs]
+      operationId: getPrefs
+      summary: User preferences (defaults filled in)
+      responses:
+        "200":
+          description: Preferences.
+          content:
+            application/json:
+              schema: { $ref: "schemas/prefs.json" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      tags: [prefs]
+      operationId: updatePrefs
+      summary: Partially update preferences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "schemas/prefs_update.json" }
+      responses:
+        "200":
+          description: Updated preferences.
+          content:
+            application/json:
+              schema: { $ref: "schemas/prefs.json" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
   /api/gamification/state:
     get:
       tags: [gamification]

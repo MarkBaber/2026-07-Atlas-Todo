@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from backend.api import apps, claude, gamification, projects, search, tags, tasks, todo, tokens
+from backend.api import apps, claude, gamification, prefs, projects, search, tags, tasks, todo, tokens
 from backend.core.config import Settings, get_settings
 from backend.core import models
 from backend.core.database import get_engine, init_db
@@ -30,7 +30,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="Atlas", version="0.1.0")
     app.state.settings = settings
 
-    for module in (projects, tasks, tags, todo, search, claude, tokens, gamification, apps):
+    for module in (projects, tasks, tags, todo, search, claude, tokens, gamification, apps, prefs):
         app.include_router(module.router)
 
     @app.get("/api/events/stream", tags=["events"])
