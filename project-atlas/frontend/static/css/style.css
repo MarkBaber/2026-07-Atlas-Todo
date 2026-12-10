@@ -146,6 +146,14 @@ body[data-route="achievements"] #achievements-view {
 .health-up { background: #30d158; }
 .health-error { background: #ff9f0a; }
 .health-down { background: #ff453a; }
+.app-work summary { cursor: pointer; color: var(--muted); }
+.app-work ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; }
+.pipe-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #8e8e93;
+  margin-right: 6px; }
+.pipe-success { background: #30d158; }
+.pipe-failed { background: #ff453a; }
+.pipe-running, .pipe-pending, .pipe-created { background: #0a84ff; }
+.pipe-canceled, .pipe-skipped { background: #8e8e93; }
 .app-history ul { margin: 4px 0 0; padding-left: 18px; color: var(--muted); }
 .app-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .app-actions button, .job-panel button { font: inherit; padding: 4px 10px; border-radius: 8px;

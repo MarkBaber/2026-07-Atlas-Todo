@@ -43,6 +43,26 @@ function actionState(app) {
   };
 }
 
+function renderWork(app) {
+  const work = app.work;
+  if (!work) return el('p', { class: 'app-meta app-work-none', text: 'Work: unavailable' });
+  const mrs = work.open_mrs || [];
+  const t = work.tasks || {};
+  const next = (work.next || []).map(n => n.id).join(', ');
+  const summary = mrs.length + ' MRs open · ' + (t.review || 0) + ' to review · ' +
+    (t.todo || 0) + ' todo · ' + (t.blocked || 0) + ' blocked' + (next ? ' · next ' + next : '');
+  const list = el('ul');
+  for (const mr of mrs) {
+    const st = mr.pipeline_status || 'none';
+    list.append(el('li', {},
+      el('span', { class: 'pipe-dot pipe-' + st.replace(/[^a-z_]/g, ''), title: 'pipeline: ' + st }),
+      el('a', { href: mr.web_url, text: '!' + mr.iid + ' ' + mr.title }),
+      mr.task_id ? ' (' + mr.task_id + ')' : null));
+  }
+  for (const n of work.next || []) list.append(el('li', { class: 'app-meta', text: 'next: ' + n.id + ' ' + n.title }));
+  return el('details', { class: 'app-work' }, el('summary', { text: summary }), list);
+}
+
 function renderCard(app) {
   const dep = app.deployed || {};
   const main = app.main || {};
@@ -77,6 +97,7 @@ function renderCard(app) {
     app.description ? el('p', { class: 'app-desc', text: app.description }) : null,
     el('p', { class: 'app-meta', text: 'Deployed ' + short(dep.sha) + ' · ' + ago(dep.at) }),
     el('p', { class: 'app-meta', text: behind + ' · pipeline ' + pipe }),
+    renderWork(app),
     hist,
     el('div', { class: 'app-actions' },
       btn('promote', 'Promote'), btn('rollback', 'Rollback'), btn('backup', 'Backup'), btn('logs', 'Logs')));
