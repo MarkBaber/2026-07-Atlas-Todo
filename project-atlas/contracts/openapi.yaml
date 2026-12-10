@@ -499,6 +499,42 @@ paths:
                 items: { $ref: "#/components/schemas/App" }
         default: { $ref: "#/components/responses/Error" }
 
+  /api/apps/new:
+    post:
+      tags: [apps]
+      operationId: createApp
+      summary: Create a homelab app by playing catana/homelab's hl:new-app job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewApp" }
+      responses:
+        "200":
+          description: The pipeline created and the hl:new-app job played.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NewAppResult" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /api/apps/new/jobs/{job_id}:
+    parameters:
+      - { name: job_id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [apps]
+      operationId: getNewAppJob
+      summary: Status and the last 200 log lines of an hl:new-app job
+      responses:
+        "200":
+          description: Job state.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppJob" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Error" }
+
   /api/apps/{name}/actions/{action}:
     parameters:
       - { name: name, in: path, required: true, schema: { type: string } }
@@ -631,6 +667,20 @@ components:
             properties:
               id: { type: string }
               title: { type: string }
+    NewApp:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, pattern: "^[a-z][a-z0-9-]{1,30}$" }
+        title: { type: string, maxLength: 100 }
+        port: { type: integer, minimum: 1, maximum: 65535 }
+        brief: { type: string, maxLength: 8000 }
+    NewAppResult:
+      type: object
+      required: [pipeline_id, job_id]
+      properties:
+        pipeline_id: { type: integer }
+        job_id: { type: integer }
     AppActionResult:
       type: object
       required: [job_id, name, status, web_url]

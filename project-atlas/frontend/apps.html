@@ -11,6 +11,14 @@
     <h1>Apps</h1>
     <nav><a href="index.html">Projects</a></nav>
   </header>
+  <button type="button" id="new-app-toggle">New app</button>
+  <form id="new-app-form" class="new-app-form" hidden>
+    <label>Name <input id="new-app-name" required pattern="[a-z][a-z0-9\-]{1,30}" maxlength="31"></label>
+    <label>Title <input id="new-app-title" maxlength="100"></label>
+    <label>Port <input id="new-app-port" type="number" min="1" max="65535"></label>
+    <label>Brief <textarea id="new-app-brief" rows="4" maxlength="8000"></textarea></label>
+    <button type="submit">Create app</button>
+  </form>
   <p id="apps-status" class="apps-status" role="status" aria-live="polite">Loading apps…</p>
   <ul id="apps-list" class="apps-list"></ul>
   <section id="job-panel" class="job-panel" hidden aria-live="polite">
