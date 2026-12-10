@@ -102,6 +102,16 @@ class RunOrchestrator:
                               "answers": {**run.prompt_context["answers"], **answers}}
         return self._execute(s, run)
 
+    def cancel(self, s: Session, run_id: int) -> ClaudeRun:
+        """Cancel a non-terminal run. No ``cancelled`` status exists in the contract,
+        so the run ends as ``failed`` with error ``cancelled``."""
+        run = s.get(ClaudeRun, run_id)
+        if run is None:
+            raise LookupError(f"run {run_id} not found")
+        if run.status in ("done", "failed"):
+            raise InvalidTransition(f"run is already {run.status}")
+        return self._finish(s, run, "failed", error="cancelled")
+
     def _execute(self, s: Session, run: ClaudeRun) -> ClaudeRun:
         ctx = run.prompt_context
         run.started_at = run.started_at or _now()
