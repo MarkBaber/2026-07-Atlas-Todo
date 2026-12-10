@@ -1,0 +1,15 @@
+{
+  "SIM-CLARIFY": {
+    "status": "needs_clarification",
+    "task_id": "SIM-CLARIFY",
+    "summary": "Need input.",
+    "clarifications": [{"id": "q1", "question": "Which file?", "options": ["a.py", "b.py"]}]
+  },
+  "SIM-DONE": {
+    "status": "done",
+    "task_id": "SIM-DONE",
+    "summary": "Canned success.",
+    "changes": [{"path": "a.py", "kind": "modified", "diff": "--- a\n+++ b"}],
+    "tests": {"added": ["tests/t.py::x"], "result": "passed"}
+  }
+}
