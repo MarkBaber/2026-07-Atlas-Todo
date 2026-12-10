@@ -62,6 +62,9 @@ One checkbox = one atomic agent task. Phases per docs/roadmap.md.
 - [ ] FE-05 Wire token widget (status poll + SSE debits, countdown, warn/block states)
 - [ ] FE-06 Wire achievements page + badge unlock toast
 - [ ] FE-07 [design] Produce component design brief (tokens, states, copy) for hand-off to UI-specialist model; apply returned CSS as an isolated diff
+- [ ] FE-09 [design] ADR-003: frontend stack for the modern homepage (framework, build step, design system); supersedes FE-07
+- [ ] FE-10 App catalogue metadata: synopsis, core features, image per app (contract plus backend)
+- [ ] FE-11 Modern homepage: app catalogue cards, search/filter, health at a glance, dark/light theme
 - [x] BE-11 [sim] Prefs (GET/PATCH /api/prefs) and ledger-correction endpoints: contract plus backend (unblocks FE-08, IN-04)
 - [x] FE-08 Implement settings page (scan roots, window budget/hours, gamification toggle, ledger correction)
 
