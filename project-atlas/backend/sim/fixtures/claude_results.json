@@ -11,5 +11,15 @@
     "summary": "Canned success.",
     "changes": [{"path": "a.py", "kind": "modified", "diff": "--- a\n+++ b"}],
     "tests": {"added": ["tests/t.py::x"], "result": "passed"}
+  },
+  "SUGGESTIONS": {
+    "status": "done",
+    "task_id": "SUGGESTIONS",
+    "summary": "Ranked suggestions.",
+    "followups": [
+      "1: Highest priority and unblocks other work.",
+      "2: Next most important; quick win after the first.",
+      "3: Rounds out the top three."
+    ]
   }
 }
