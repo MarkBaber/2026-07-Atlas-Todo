@@ -172,6 +172,12 @@ const api = {
   getGamificationState: () => call('getGamificationState'),
   /** @returns {Promise<Achievement[]>} */
   listAchievements: () => call('listAchievements'),
+  /** @param {{task_id: number, mode: 'plan'|'execute'}} body @returns {Promise<{run_id: number}>} */
+  createClaudeRun: (body) => call('createClaudeRun', { body }),
+  /** @param {number} id @param {string} answer @returns {Promise<ClaudeRun>} */
+  answerClaudeRun: (id, answer) => call('answerClaudeRun', { params: { id }, body: { answer } }),
+  /** @param {number} id @returns {Promise<ClaudeRun>} */
+  cancelClaudeRun: (id) => call('cancelClaudeRun', { params: { id } }),
   /** @param {number} id @returns {Promise<ClaudeRun>} */
   getClaudeRun: (id) => call('getClaudeRun', { params: { id } }),
   /** @returns {Promise<object>} prefs (contracts/schemas/prefs.json) */
