@@ -37,13 +37,13 @@ One checkbox = one atomic agent task. Phases per docs/roadmap.md.
 - [ ] CL-01 !! [sim] Define `ClaudeClient` protocol in `services/claude_client.py` (execute, modes, structured result per claude.md §4)
 - [x] CL-02 !! [sim] Implement `sim/sim_claude_client.py` (fixture-driven responses, configurable latency/errors/tokens) + tests
 - [x] CL-03 ! [sim] Implement run orchestrator: lifecycle queued→running→awaiting_input→done/failed, persistence, events + tests
-- [ ] CL-04 ! [sim] Implement `/api/claude/runs` endpoints (submit 202, get, input-resume, cancel) + contract tests
+- [x] CL-04 ! [sim] Implement `/api/claude/runs` endpoints (submit 202, get, input-resume, cancel) + contract tests
 - [ ] TK-01 !! [sim] Implement token ledger service (record, window aggregation, remaining, reset_eta, burn rate) + property tests on window math
 - [ ] TK-02 ! [sim] Implement `/api/tokens/status` + `/ledger` + contract tests
-- [ ] TK-03 ! [sim] Wire budget precheck into orchestrator (80 % warn event, 100 % block → 429 with reset_eta) + tests
+- [x] TK-03 ! [sim] Wire budget precheck into orchestrator (80 % warn event, 100 % block → 429 with reset_eta) + tests
 - [ ] CL-05 [sim] Implement `sim/sim_token_source.py` background usage generator for dev UI
 - [ ] CL-06 Implement real Anthropic client behind protocol (SIM_MODE=0 only; retry-once policy; error categories) — integration test marked `@live`, skipped by default
-- [ ] CL-07 [sim] Implement `/api/claude/suggestions` (compressed backlog → ranked 3 with rationale; sim fixture)
+- [x] CL-07 [sim] Implement `/api/claude/suggestions` (compressed backlog → ranked 3 with rationale; sim fixture)
 
 ## Phase 4 — Gamification
 
@@ -62,14 +62,14 @@ One checkbox = one atomic agent task. Phases per docs/roadmap.md.
 - [ ] FE-05 Wire token widget (status poll + SSE debits, countdown, warn/block states)
 - [ ] FE-06 Wire achievements page + badge unlock toast
 - [ ] FE-07 [design] Produce component design brief (tokens, states, copy) for hand-off to UI-specialist model; apply returned CSS as an isolated diff
-- [ ] BE-11 [sim] Prefs (GET/PATCH /api/prefs) and ledger-correction endpoints: contract plus backend (unblocks FE-08, IN-04)
-- [ ] FE-08 Implement settings page (scan roots, window budget/hours, gamification toggle, ledger correction)
+- [x] BE-11 [sim] Prefs (GET/PATCH /api/prefs) and ledger-correction endpoints: contract plus backend (unblocks FE-08, IN-04)
+- [x] FE-08 Implement settings page (scan roots, window budget/hours, gamification toggle, ledger correction)
 
 ## Phase 6 — Integration, deploy, hardening
 
 - [ ] IN-01 !! [sim] End-to-end sim test: scan fixture TODO.md → tasks appear → complete one → XP/badge → run sim Claude task → ledger debited
 - [ ] IN-02 ! Add schemathesis contract-fuzz run to CI script against sim-mode server
 - [ ] IN-03 Dockerfile + volume layout (opt-in), README run instructions
-- [ ] IN-04 In-app notifications (streak-at-risk, reset, run finished, badge) via SSE + prefs toggles
+- [x] IN-04 In-app notifications (streak-at-risk, reset, run finished, badge) via SSE + prefs toggles
 - [ ] IN-05 [design] Write v2 candidates ADR: TODO.md write-back, subtasks, GitHub Issues source, multi-user/auth
-- [ ] IN-06 [sim] Wire the notifications broker into /api/events/stream and the event producers (follow-up to IN-04)
+- [x] IN-06 [sim] Wire the notifications broker into /api/events/stream and the event producers (follow-up to IN-04)
