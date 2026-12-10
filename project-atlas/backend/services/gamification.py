@@ -1,9 +1,9 @@
 # Deterministic fold over event log -> badges/streaks/XP. No side effects; replayable.
 # Rules: docs/architecture.md section 9.
 # unlock_badge (bottom) is the only write path: idempotent Achievement insert + badge_unlocked event.
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from math import isqrt
-from typing import Any, Iterable, Optional
+from typing import Any, Iterable, Optional, Protocol
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import delete, select
@@ -143,6 +143,43 @@ def fold(events: Iterable[Any], tz: Optional[str] = "UTC") -> dict:
             "last_active_date": prev.isoformat() if prev else None,
         },
         "badges": [k for k, pred in BADGE_PREDICATES.items() if pred(s)],
+    }
+
+
+class Clock(Protocol):
+    def now(self) -> datetime: ...
+
+
+def streak_status(events: Iterable[Any], clock: Clock, tz: Optional[str] = "UTC") -> dict:
+    """Streak-at-risk detection. Pure function of events plus clock.
+
+    state: "none" (no streak), "safe" (active today), "at_risk" (last active
+    yesterday, nothing yet today), "broken" (a full local day was missed).
+    """
+    zone = ZoneInfo(tz or "UTC")
+    streaks = fold(events, tz)["streaks"]
+    now = clock.now()
+    if now.tzinfo is None:  # naive == UTC
+        now = now.replace(tzinfo=timezone.utc)
+    now = now.astimezone(zone)
+    today = now.date()
+    last = date.fromisoformat(streaks["last_active_date"]) if streaks["last_active_date"] else None
+    if last is None:
+        state, left = "none", None
+    elif last >= today:
+        state, left = "safe", None
+    elif today - last == timedelta(days=1):
+        state = "at_risk"
+        midnight = datetime.combine(today + timedelta(days=1), time.min, tzinfo=zone)
+        left = int((midnight - now).total_seconds())
+    else:
+        state, left = "broken", None
+    return {
+        "state": state,
+        "at_risk": state == "at_risk",
+        "current": 0 if state in ("none", "broken") else streaks["current"],
+        "last_active_date": streaks["last_active_date"],
+        "seconds_left": left,
     }
 
 
