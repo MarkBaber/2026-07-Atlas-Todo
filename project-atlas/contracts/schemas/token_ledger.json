@@ -2,17 +2,79 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://atlas.local/contracts/schemas/token_ledger.json",
   "title": "TokenLedger",
-  "description": "Token usage ledger row (docs/architecture.md section 6). run_id may be absent or null.",
+  "description": "Token usage ledger row (docs/architecture.md section 6). run_id may be absent or null. Rows with source 'correction' carry a signed delta in input_tokens (output_tokens 0) and the reason in model; all other rows have non-negative counts.",
   "type": "object",
   "properties": {
-    "id": { "type": "integer", "minimum": 1 },
-    "ts": { "type": "string", "format": "date-time" },
-    "run_id": { "type": ["integer", "null"], "minimum": 1 },
-    "model": { "type": "string", "minLength": 1 },
-    "input_tokens": { "type": "integer", "minimum": 0 },
-    "output_tokens": { "type": "integer", "minimum": 0 },
-    "source": { "enum": ["real", "sim"] }
+    "id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "ts": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "run_id": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "model": {
+      "type": "string",
+      "minLength": 1
+    },
+    "input_tokens": {
+      "type": "integer"
+    },
+    "output_tokens": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "source": {
+      "enum": [
+        "real",
+        "sim",
+        "correction"
+      ]
+    }
   },
-  "required": ["id", "ts", "model", "input_tokens", "output_tokens", "source"],
-  "additionalProperties": false
+  "required": [
+    "id",
+    "ts",
+    "model",
+    "input_tokens",
+    "output_tokens",
+    "source"
+  ],
+  "additionalProperties": false,
+  "if": {
+    "properties": {
+      "source": {
+        "enum": [
+          "real",
+          "sim"
+        ]
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "input_tokens": {
+        "minimum": 0
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "input_tokens": {
+        "not": {
+          "const": 0
+        }
+      },
+      "output_tokens": {
+        "const": 0
+      }
+    }
+  }
 }

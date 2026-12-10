@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://atlas.local/contracts/schemas/prefs_update.json",
+  "title": "PrefsUpdate",
+  "description": "Partial update; notifications merges per toggle. Unknown keys rejected.",
+  "type": "object",
+  "properties": {
+    "scan_roots": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "token_budget": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "gamification_enabled": {
+      "type": "boolean"
+    },
+    "notifications": {
+      "type": "object",
+      "properties": {
+        "streak_at_risk": {
+          "type": "boolean"
+        },
+        "reset": {
+          "type": "boolean"
+        },
+        "run_finished": {
+          "type": "boolean"
+        },
+        "badge": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "minProperties": 1
+}

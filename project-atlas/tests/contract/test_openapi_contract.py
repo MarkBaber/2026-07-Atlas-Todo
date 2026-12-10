@@ -25,6 +25,8 @@ EXPECTED = {
     ("post", "/api/claude/runs/{id}/input"), ("post", "/api/claude/runs/{id}/cancel"),
     ("get", "/api/claude/suggestions"),
     ("get", "/api/tokens/status"), ("get", "/api/tokens/ledger"),
+    ("post", "/api/tokens/ledger/correction"),
+    ("get", "/api/prefs"), ("patch", "/api/prefs"),
     ("get", "/api/gamification/state"), ("get", "/api/gamification/achievements"),
     ("get", "/api/events/stream"),
     ("get", "/api/apps"),

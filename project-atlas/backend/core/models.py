@@ -37,7 +37,7 @@ TASK_STATUSES = ("todo", "doing", "done", "archived")
 PRIORITIES = ("low", "med", "high")
 TASK_SOURCES = ("manual", "todo_md")
 RUN_STATUSES = ("queued", "running", "awaiting_input", "done", "failed")
-LEDGER_SOURCES = ("real", "sim")
+LEDGER_SOURCES = ("real", "sim", "correction")
 
 
 class Project(Base):
@@ -218,7 +218,7 @@ class TokenLedger(Base):
     model: Mapped[str] = mapped_column(String(100))
     input_tokens: Mapped[int] = mapped_column(Integer, default=0)
     output_tokens: Mapped[int] = mapped_column(Integer, default=0)
-    source: Mapped[str] = mapped_column(String(8), default="real")
+    source: Mapped[str] = mapped_column(String(16), default="real")
 
 
 class UserPrefs(Base):
