@@ -20,6 +20,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'gm.db'}")
     database.reset_engine()
     models.Base.metadata.create_all(database.get_engine())
+    database.init_db()  # the emitted-event log (`events`) lives on database.Base
     yield TestClient(create_app(Settings(SIM_MODE=True, _env_file=None)))
     database.reset_engine()
 

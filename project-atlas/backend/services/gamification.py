@@ -37,9 +37,13 @@ def refresh(session: Any, tz: Optional[str] = "UTC") -> dict:
 
     from backend.core.models import Achievement, Event, XpState
 
-    events = list(session.scalars(select(Event)))
+    # Emitters (core.events) write table `events`; `event` (models) is the legacy log.
+    from backend.core.events import Event as LogEvent
+
+    legacy = list(session.scalars(select(Event)))
+    events = legacy + list(session.scalars(select(LogEvent)))
     result = fold(events, tz)
-    last_id = max((e.id for e in events), default=None)
+    last_id = max((e.id for e in legacy), default=None)  # FK targets `event`
     st = session.get(XpState, 1)
     if st is None:
         st = XpState(id=1)

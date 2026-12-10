@@ -127,6 +127,7 @@ class RunOrchestrator:
         except Exception as exc:  # client boundary: any error fails the run
             return self._finish(s, run, "failed", error=str(exc))
         run.result = result.to_dict()
+        self._debit(s, run)
         if result.status is ResultStatus.NEEDS_CLARIFICATION:
             self._set(s, run, "awaiting_input")
             return run
@@ -134,6 +135,23 @@ class RunOrchestrator:
             return self._finish(s, run, "failed",
                                 error=result.error.message if result.error else result.summary)
         return self._finish(s, run, "done")
+
+    def _debit(self, s: Session, run: ClaudeRun) -> None:
+        """Ledger row + `token_debit` for the usage a client reports via `last_tokens`."""
+        usage = getattr(self.client, "last_tokens", None)
+        if not usage:
+            return
+        cfg = self.settings or Settings()
+        source = "sim" if cfg.SIM_MODE else "real"
+        row = token_tracker.record(s, cfg.CLAUDE_MODEL, usage[0], usage[1],
+                                   run_id=run.id, source=source)
+        st = token_tracker.status(s, settings=self.settings)
+        # Not a toggleable notification: queued directly, delivered after commit.
+        s.info.setdefault("pending_notifications", []).append(("token_debit", {
+            "ledger_id": row.id, "run_id": run.id, "model": cfg.CLAUDE_MODEL,
+            "input_tokens": usage[0], "output_tokens": usage[1], "source": source,
+            "window_usage": st["window_usage"], "remaining": st["remaining"],
+            "reset_eta": st["reset_eta"].isoformat() if st["reset_eta"] else None}))
 
     def _finish(self, s: Session, run: ClaudeRun, status: str,
                 error: Optional[str] = None) -> ClaudeRun:
