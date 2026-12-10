@@ -499,6 +499,44 @@ paths:
                 items: { $ref: "#/components/schemas/App" }
         default: { $ref: "#/components/responses/Error" }
 
+  /api/apps/{name}/actions/{action}:
+    parameters:
+      - { name: name, in: path, required: true, schema: { type: string } }
+      - name: action
+        in: path
+        required: true
+        schema: { type: string, enum: [promote, rollback, backup, logs] }
+    post:
+      tags: [apps]
+      operationId: runAppAction
+      summary: Play or retry the matching hl:* GitLab job on the latest main pipeline
+      responses:
+        "200":
+          description: The job that was started.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppActionResult" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /api/apps/{name}/jobs/{job_id}:
+    parameters:
+      - { name: name, in: path, required: true, schema: { type: string } }
+      - { name: job_id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [apps]
+      operationId: getAppJob
+      summary: Job status and the last 200 log lines (ANSI and section markers stripped)
+      responses:
+        "200":
+          description: Job state.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppJob" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Error" }
+
   /api/events/stream:
     get:
       tags: [events]
@@ -556,6 +594,21 @@ components:
     TokenLedgerEntry: { $ref: "schemas/token_ledger.json" }
     Achievement: { $ref: "schemas/achievement.json" }
     App: { $ref: "schemas/app.json" }
+    AppActionResult:
+      type: object
+      required: [job_id, name, status, web_url]
+      properties:
+        job_id: { type: integer }
+        name: { type: string }
+        status: { type: string }
+        web_url: { type: [string, "null"] }
+    AppJob:
+      type: object
+      required: [status, web_url, log]
+      properties:
+        status: { type: string }
+        web_url: { type: [string, "null"] }
+        log: { type: string }
 
     Problem:
       type: object

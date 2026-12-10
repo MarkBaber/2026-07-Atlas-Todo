@@ -867,13 +867,13 @@ value_rationale = "First half of the homelab Apps page (interview 2026-12-10): o
 id = "HL-02"
 phase = 6
 priority = "high"
-status = "todo"
+status = "done"
 sim = true
 title = "App actions: Promote, Rollback, Backup and Logs by playing the hl:* GitLab jobs"
 acceptance = "POST /api/apps/{name}/actions/{action} plays or retries the matching hl:* job on the app's latest main pipeline; GET .../jobs/{id} returns its status and log tail."
 depends = ["HL-01"]
 routing = "impl"
-touches = ["project-atlas/backend/services/homelab.py", "project-atlas/backend/api/apps.py", "project-atlas/contracts/openapi.yaml", "project-atlas/tests/test_homelab_actions.py"]
+touches = ["project-atlas/frontend/static/js/app.js", "project-atlas/tests/contract/test_openapi_contract.py", "project-atlas/backend/services/homelab.py", "project-atlas/backend/api/apps.py", "project-atlas/contracts/openapi.yaml", "project-atlas/tests/test_homelab_actions.py"]
 description = """Production changes only when someone presses a button. The buttons run GitLab jobs; ATLAS never touches Docker. Extend the GitLab protocol and SimGitLab from HL-01 (SimGitLab records the calls it gets).
 
 POST /api/apps/{name}/actions/{action}, where action is one of promote, rollback, backup or logs. These map to the jobs hl:deploy, hl:rollback, hl:backup and hl:logs on the app's latest main pipeline (GET /projects/:id/pipelines?ref=main&per_page=1, then GET /projects/:id/pipelines/:pid/jobs). Run the job with POST /projects/:id/jobs/:job_id/play when its status is manual, or POST .../retry otherwise.

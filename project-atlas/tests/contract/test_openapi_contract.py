@@ -28,6 +28,7 @@ EXPECTED = {
     ("get", "/api/gamification/state"), ("get", "/api/gamification/achievements"),
     ("get", "/api/events/stream"),
     ("get", "/api/apps"),
+    ("post", "/api/apps/{name}/actions/{action}"), ("get", "/api/apps/{name}/jobs/{job_id}"),
 }
 METHODS = {"get", "put", "post", "delete", "patch", "options", "head", "trace"}
 
