@@ -64,3 +64,17 @@ def test_validation_is_problem_json():
     r = TestClient(app).get("/api/_probe?n=x")
     assert r.status_code == 422
     assert r.headers["content-type"].startswith("application/problem+json")
+
+
+def test_startup_creates_tables(tmp_path, monkeypatch):
+    """A fresh database (empty production volume) must serve /api/projects, not 500."""
+    from fastapi.testclient import TestClient
+
+    from backend.core import database
+    from backend.main import create_app
+
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'fresh.db'}")
+    database.reset_engine()
+    with TestClient(create_app()) as client:
+        assert client.get("/api/projects").status_code == 200
+    database.reset_engine()
