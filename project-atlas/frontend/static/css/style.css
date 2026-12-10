@@ -185,3 +185,13 @@ body[data-route="settings"] #settings-view {
 .settings-status {
   color: var(--muted);
 }
+
+#project-view { display: none; padding-block: 16px; }
+body[data-route="project"] #project-view { display: block; }
+.task-list { list-style: none; padding: 0; }
+.task-list li { display: flex; gap: 10px; align-items: center; margin-block: 6px; }
+.task-list li[data-status="done"] .task-title { text-decoration: line-through; color: var(--muted); }
+.task-modal { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.5); }
+.task-modal[hidden] { display: none; }
+.task-modal-body { background: var(--card); border-radius: 12px; padding: 16px; min-width: 320px; max-width: 90vw; max-height: 90vh; overflow: auto; }
+#run-details { max-height: 240px; overflow: auto; white-space: pre-wrap; font-size: 0.8rem; }

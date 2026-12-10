@@ -9,6 +9,36 @@
   <h1>Achievements</h1>
   <ul id="achievement-grid" class="badge-grid"></ul>
 </section>
+<section id="project-view">
+  <h1 id="project-title">Project</h1>
+  <p><a href="#/">Back to projects</a></p>
+  <p id="project-error" class="settings-error" role="alert" hidden></p>
+  <p id="task-empty" hidden>No tasks yet.</p>
+  <ul id="task-list" class="task-list"></ul>
+</section>
+<div id="task-modal" class="task-modal" role="dialog" aria-modal="true" aria-labelledby="task-modal-title" hidden>
+  <div class="task-modal-body">
+    <h2 id="task-modal-title"></h2>
+    <p id="task-modal-meta"></p>
+    <p id="run-error" class="settings-error" role="alert" hidden></p>
+    <p id="run-state" role="status"></p>
+    <form id="run-clarify" hidden>
+      <p id="run-question"></p>
+      <ul id="run-options"></ul>
+      <label>Your answer
+        <input id="run-answer" type="text" required>
+      </label>
+      <button type="submit" id="run-answer-send">Send answer</button>
+    </form>
+    <div id="run-result" hidden>
+      <p id="run-summary"></p>
+      <pre id="run-details"></pre>
+    </div>
+    <button type="button" id="run-start">Run with Claude</button>
+    <button type="button" id="run-cancel" hidden>Cancel run</button>
+    <button type="button" id="task-modal-close">Close</button>
+  </div>
+</div>
 <section id="settings-view">
   <h1>Settings</h1>
   <p id="settings-error" class="settings-error" role="alert" hidden></p>
@@ -58,3 +88,4 @@
 <script src="static/js/dashboard.js"></script>
 <script src="static/js/achievements.js"></script>
 <script src="static/js/settings.js"></script>
+<script src="static/js/tasks.js"></script>
