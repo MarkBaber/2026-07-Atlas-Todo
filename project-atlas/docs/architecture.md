@@ -51,7 +51,7 @@ no onboarding — it opens ready.
 - **Extensibility:** new gamification rules = new pure fold functions; new task sources (e.g. GitHub Issues) = new parser implementing the same `TaskSource` protocol.
 - **Modularity:** api / core / services / sim strictly layered; services never import api; frontend talks only to the contract.
 - **Safety:** Claude never executes with write side-effects without explicit UI approval; sim mode is the default; API key only read when `SIM_MODE=0`.
-- **Developer ergonomics:** single command run (`uvicorn`), `.env` config, SQLite file DB, no build step for frontend v1.
+- **Developer ergonomics:** single command run (`uvicorn`), `.env` config, SQLite file DB, no build step for frontend v1 (superseded by ADR-003: Node build stage in Docker only).
 - **Testability:** every external boundary (Claude, clock, filesystem, token source) behind a protocol with a sim implementation; contract tests pin the API.
 
 ---
@@ -133,8 +133,8 @@ UI widget polls /api/tokens/status (+ SSE on each debit)
 |---|---|---|
 | Backend | **FastAPI** | Async (Claude runs, SSE), pydantic validation matches contract-driven approach, auto-OpenAPI cross-checkable against `contracts/openapi.yaml`. Flask rejected: weaker async/typing story. |
 | DB | **SQLite** (+ FTS5) via SQLAlchemy | Single-user local app; FTS5 gives free full-text search; `DATABASE_URL` keeps Postgres migration trivial. |
-| Frontend | **Vanilla HTML/JS + SSE**, no build step | Keeps repo agent-friendly and diff-minimal; component *visual design* delegated to UI-specialist models (lovable/v0) against the fixed contract. React/Svelte deferred until interaction complexity demands it. |
-| Styling | Custom design tokens (CSS variables) | "Premium" look needs a bespoke system; Tailwind adds a build step for little gain at this scale. |
+| Frontend | **Svelte 5 + Vite + Tailwind/shadcn-svelte, built to static assets** (see [ADR-003](adr/003-frontend-stack.md)) | Supersedes the earlier vanilla JS / no-build decision. Node runs only in a Docker build stage; FastAPI `StaticFiles` serves `frontend/dist`. Legacy vanilla views migrate incrementally. |
+| Styling | Tailwind v4 + CSS-variable design tokens (see ADR-003) | Supersedes the custom-tokens-only decision now that a build step exists. |
 | Claude | `anthropic` SDK behind `ClaudeClient` protocol | Sim-swappable; model pinned via env. |
 | Contract | OpenAPI 3.1 + JSON Schemas, tested with `schemathesis` | Contract-first per house style. |
 
