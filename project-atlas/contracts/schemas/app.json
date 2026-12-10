@@ -44,6 +44,47 @@
           "result": { "type": "string" }
         }
       }
+    },
+    "work": {
+      "type": ["object", "null"],
+      "required": ["open_mrs", "tasks", "next"],
+      "properties": {
+        "open_mrs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["iid", "title", "web_url", "source_branch", "pipeline_status", "task_id"],
+            "properties": {
+              "iid": { "type": "integer" },
+              "title": { "type": "string" },
+              "web_url": { "type": "string" },
+              "source_branch": { "type": "string" },
+              "pipeline_status": { "type": ["string", "null"] },
+              "task_id": { "type": ["string", "null"] }
+            }
+          }
+        },
+        "tasks": {
+          "type": "object",
+          "required": ["todo", "doing", "review", "blocked", "done"],
+          "properties": {
+            "todo": { "type": "integer", "minimum": 0 },
+            "doing": { "type": "integer", "minimum": 0 },
+            "review": { "type": "integer", "minimum": 0 },
+            "blocked": { "type": "integer", "minimum": 0 },
+            "done": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "next": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "required": ["id", "title"],
+            "properties": { "id": { "type": "string" }, "title": { "type": "string" } }
+          }
+        }
+      }
     }
   },
   "required": ["name", "title", "description", "url", "public_url", "health", "deployed", "main", "history"],

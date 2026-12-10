@@ -979,13 +979,13 @@ value_rationale = "Puts the Apps page in production: ATLAS is homelab app #1 and
 id = "HL-05"
 phase = 6
 priority = "med"
-status = "todo"
+status = "done"
 sim = true
 title = "Oversight on the Apps page: each app's NightShift backlog and open MRs (roadmap R2)"
 acceptance = "Each app card shows its open MRs with pipeline status and its NightShift task counts by status, read through GitLab."
 depends = ["HL-01", "HL-03"]
 routing = "impl"
-touches = ["project-atlas/backend/services/homelab.py", "project-atlas/backend/api/apps.py", "project-atlas/contracts/openapi.yaml", "project-atlas/frontend/static/js/apps.js", "project-atlas/frontend/static/css/style.css", "project-atlas/tests/test_homelab_oversight.py"]
+touches = ["project-atlas/contracts/schemas/app.json", "project-atlas/backend/services/homelab.py", "project-atlas/backend/api/apps.py", "project-atlas/contracts/openapi.yaml", "project-atlas/frontend/static/js/apps.js", "project-atlas/frontend/static/css/style.css", "project-atlas/tests/test_homelab_oversight.py"]
 description = """ATLAS becomes the oversight view: for each app, what NightShift is doing and what is waiting for review. Everything comes through the GitLab protocol from HL-01. The NightShift daemon API listens only on 127.0.0.1 on nightshift-vm, so it is unreachable from homeos and must not be used.
 
 Add `work` to each GET /api/apps entry:

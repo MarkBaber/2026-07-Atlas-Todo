@@ -1,6 +1,7 @@
 # Homelab inventory: apps.toml + deploy records + live health + GitLab facts.
 import json
 import re
+import time
 import tomllib
 from pathlib import Path
 from typing import Optional, Protocol
@@ -13,6 +14,10 @@ from backend.core.config import Settings
 HEALTH_TIMEOUT = 3.0
 HISTORY_LIMIT = 5
 LOG_LINES = 200
+WORK_TTL = 60.0
+WORK_STATUSES = ("todo", "doing", "review", "blocked", "done")
+NEXT_LIMIT = 3
+MR_LIMIT = 20
 
 # action -> hl:* job name
 ACTION_JOBS = {
@@ -50,6 +55,46 @@ class GitLab(Protocol):
 
     def job_trace(self, project: str, job_id: int) -> str: ...
 
+    def open_merge_requests(self, project: str) -> list[dict]: ...
+
+    def raw_file(self, project: str, path: str, ref: str = "main") -> Optional[str]: ...
+
+    def tree_files(self, project: str, path: str, ref: str = "main") -> list[dict]: ...
+
+
+SIM_MRS = [
+    {"iid": 7, "title": "[HL][HL-05] Oversight on the Apps page",
+     "web_url": "http://gitlab.sim/mr/7", "source_branch": "task/HL-05-oversight",
+     "head_pipeline": {"status": "running"}},
+    {"iid": 8, "title": "Tidy the README",
+     "web_url": "http://gitlab.sim/mr/8", "source_branch": "docs/readme",
+     "head_pipeline": None},
+]
+SIM_MANIFEST = """
+[[task]]
+id = "T-01"
+title = "First"
+status = "done"
+
+[[task]]
+id = "T-02"
+title = "Second"
+status = "review"
+depends = ["T-01"]
+
+[[task]]
+id = "T-03"
+title = "Third"
+status = "todo"
+depends = ["T-01"]
+
+[[task]]
+id = "T-04"
+title = "Fourth"
+status = "todo"
+depends = ["T-02"]
+"""
+
 
 class SimGitLab:
     """Canned answers used when no GITLAB_TOKEN is configured; records calls."""
@@ -59,7 +104,11 @@ class SimGitLab:
         pipeline: Optional[dict] = None,
         jobs: Optional[list[dict]] = None,
         trace: str = "",
+        mrs: Optional[list[dict]] = None,
+        manifest: Optional[str] = SIM_MANIFEST,
     ):
+        self.mrs = mrs if mrs is not None else [dict(m) for m in SIM_MRS]
+        self.manifest = manifest
         self.pipeline = pipeline if pipeline is not None else {
             "id": 1, "status": "success", "sha": "0" * 40}
         self.jobs = jobs if jobs is not None else [
@@ -92,6 +141,15 @@ class SimGitLab:
     def job_trace(self, project: str, job_id: int) -> str:
         self.calls.append(("trace", project, job_id))
         return self.trace
+
+    def open_merge_requests(self, project: str) -> list[dict]:
+        return [dict(m) for m in self.mrs]
+
+    def raw_file(self, project: str, path: str, ref: str = "main") -> Optional[str]:
+        return self.manifest if path == "tasks.toml" else None
+
+    def tree_files(self, project: str, path: str, ref: str = "main") -> list[dict]:
+        return []
 
     def latest_pipeline(self, project: str) -> Optional[dict]:
         return dict(self.pipeline)
@@ -167,6 +225,34 @@ class HttpGitLab:
         r.raise_for_status()
         return r.text
 
+    def open_merge_requests(self, project: str) -> list[dict]:
+        r = self.client.get(
+            f"{self.base}/projects/{self._pid(project)}/merge_requests",
+            params={"state": "opened", "per_page": MR_LIMIT},
+        )
+        r.raise_for_status()
+        return r.json()
+
+    def raw_file(self, project: str, path: str, ref: str = "main") -> Optional[str]:
+        r = self.client.get(
+            f"{self.base}/projects/{self._pid(project)}/repository/files/{quote(path, safe='')}/raw",
+            params={"ref": ref},
+        )
+        if r.status_code == 404:
+            return None
+        r.raise_for_status()
+        return r.text
+
+    def tree_files(self, project: str, path: str, ref: str = "main") -> list[dict]:
+        r = self.client.get(
+            f"{self.base}/projects/{self._pid(project)}/repository/tree",
+            params={"path": path, "ref": ref, "per_page": 100},
+        )
+        if r.status_code == 404:
+            return []
+        r.raise_for_status()
+        return r.json()
+
 
 def make_gitlab(settings: Settings) -> GitLab:
     if settings.GITLAB_TOKEN:
@@ -190,6 +276,81 @@ def _read_record(state_dir: str, name: str) -> dict:
         return data if isinstance(data, dict) else {}
     except (OSError, ValueError):
         return {}
+
+
+_TASK_BRANCH = re.compile(r"^task/([A-Za-z][A-Za-z0-9]*-\d+[A-Za-z0-9]*)-")
+_TASK_TITLE = re.compile(r"^\s*\[[^\]]*\]\s*\[([^\]]+)\]")
+_work_cache: dict[str, tuple[float, object, Optional[dict]]] = {}
+
+
+def clear_work_cache() -> None:
+    _work_cache.clear()
+
+
+def parse_task_id(branch: Optional[str], title: Optional[str]) -> Optional[str]:
+    m = _TASK_BRANCH.match(branch or "") or _TASK_TITLE.match(title or "")
+    return m.group(1) if m else None
+
+
+def _mr_view(mr: dict) -> dict:
+    return {
+        "iid": mr.get("iid"),
+        "title": mr.get("title") or "",
+        "web_url": mr.get("web_url") or "",
+        "source_branch": mr.get("source_branch") or "",
+        "pipeline_status": (mr.get("head_pipeline") or {}).get("status"),
+        "task_id": parse_task_id(mr.get("source_branch"), mr.get("title")),
+    }
+
+
+def _manifest_tasks(gitlab: GitLab, project: str) -> list[dict]:
+    text = gitlab.raw_file(project, "tasks.toml", "main")
+    texts = [text] if text is not None else []
+    if text is None:
+        for entry in gitlab.tree_files(project, "tasks", "main"):
+            name = entry.get("name") or ""
+            if entry.get("type", "blob") != "blob" or not name.endswith(".toml"):
+                continue
+            if name == "_meta.toml":
+                continue
+            body = gitlab.raw_file(project, f"tasks/{name}", "main")
+            if body is not None:
+                texts.append(body)
+    tasks: list[dict] = []
+    for t in texts:
+        tasks.extend(x for x in tomllib.loads(t).get("task", []) if isinstance(x, dict))
+    return tasks
+
+
+def _summarise_tasks(tasks: list[dict]) -> tuple[dict, list[dict]]:
+    counts = {s: 0 for s in WORK_STATUSES}
+    for t in tasks:
+        if t.get("status") in counts:
+            counts[t["status"]] += 1
+    done = {t.get("id") for t in tasks if t.get("status") == "done"}
+    nxt = []
+    for t in tasks:
+        deps = t.get("depends", t.get("depends_on")) or []
+        if t.get("status") == "todo" and all(d in done for d in deps):
+            nxt.append({"id": t.get("id"), "title": t.get("title", "")})
+            if len(nxt) == NEXT_LIMIT:
+                break
+    return counts, nxt
+
+
+def app_work(gitlab: GitLab, project: str) -> Optional[dict]:
+    """Open MRs and NightShift backlog for one project; None on any GitLab error."""
+    hit = _work_cache.get(project)
+    if hit and hit[1] is gitlab and time.monotonic() - hit[0] < WORK_TTL:
+        return hit[2]
+    try:
+        mrs = [_mr_view(m) for m in gitlab.open_merge_requests(project)[:MR_LIMIT]]
+        counts, nxt = _summarise_tasks(_manifest_tasks(gitlab, project))
+    except Exception:
+        return None
+    work = {"open_mrs": mrs, "tasks": counts, "next": nxt}
+    _work_cache[project] = (time.monotonic(), gitlab, work)
+    return work
 
 
 def list_apps(settings: Settings, gitlab: Optional[GitLab] = None) -> list[dict]:
@@ -233,6 +394,7 @@ def list_apps(settings: Settings, gitlab: Optional[GitLab] = None) -> list[dict]
                     "pipeline_status": (pipeline or {}).get("status"),
                 },
                 "history": history[-HISTORY_LIMIT:],
+                "work": app_work(gitlab, project) if project else None,
             }
         )
     return out
