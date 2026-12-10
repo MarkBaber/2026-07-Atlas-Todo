@@ -33,6 +33,58 @@ body {
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
 
+#dashboard-view {
+  display: none;
+  padding-block: 16px;
+}
+body[data-route="dashboard"] #dashboard-view {
+  display: block;
+}
+
+.project-grid {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+}
+.project-card {
+  min-width: 0;
+  background: var(--card);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.project-link {
+  color: var(--fg);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.progress-ring {
+  width: 44px;
+  height: 44px;
+}
+.ring-track {
+  stroke: var(--bg);
+}
+.ring-bar {
+  stroke: var(--accent);
+  stroke-linecap: round;
+}
+.project-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--muted);
+  font-size: 0.85em;
+}
+.project-empty {
+  color: var(--muted);
+}
+
 #achievements-view {
   display: none;
   padding-block: 16px;
