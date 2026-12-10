@@ -134,3 +134,98 @@ def test_missing_apps_toml_is_empty_list(tmp_path):
     r = client.get("/api/apps")
     assert r.status_code == 200
     assert r.json() == []
+
+
+# ---- FE-10: app catalogue merge ----
+
+from backend.services import homelab  # noqa: E402
+
+REAL_CATALOG = Path(__file__).parent.parent / "data/app_catalog.toml"
+IMG_DIR = Path(__file__).parent.parent / "frontend/static/img/apps"
+
+
+def catalog_client(tmp_path, catalog: str | None, apps_toml: str | None = None):
+    c = tmp_path / "cat.toml"
+    if catalog is not None:
+        c.write_text(catalog)
+    toml = tmp_path / "apps.toml"
+    toml.write_text(apps_toml or toml_for(1, 1))
+    (tmp_path / "state").mkdir()
+    settings = Settings(
+        HOMELAB_APPS_TOML=str(toml), HOMELAB_STATE_DIR=str(tmp_path / "state"),
+        GITLAB_TOKEN="", APP_CATALOG=str(c), _env_file=None,
+    )
+    return TestClient(create_app(settings))
+
+
+def test_catalogue_merged_with_unknown_keys_ignored(tmp_path):
+    client = catalog_client(tmp_path, """
+[apps.alpha]
+synopsis = "Alpha syn."
+features = ["a", "b", "c", "d", "e", "f", "g", 5]
+tags = ["x"]
+image = "alpha.svg"
+docs_url = "https://docs.example"
+surprise = "ignored"
+
+[apps.ghost]
+synopsis = "Not in apps.toml"
+""")
+    apps = {a["name"]: a for a in client.get("/api/apps").json()}
+    assert set(apps) == {"alpha", "beta"}
+    a = apps["alpha"]
+    jsonschema.validate(a, SCHEMA)
+    assert a["synopsis"] == "Alpha syn."
+    assert a["features"] == list("abcdef")
+    assert a["tags"] == ["x"]
+    assert a["image_url"] == "/static/img/apps/alpha.svg"
+    assert a["docs_url"] == "https://docs.example"
+    assert "surprise" not in a
+
+
+def test_missing_entry_degrades_gracefully(tmp_path):
+    client = catalog_client(tmp_path, '[apps.alpha]\nsynopsis = "S"\n')
+    beta = {a["name"]: a for a in client.get("/api/apps").json()}["beta"]
+    jsonschema.validate(beta, SCHEMA)
+    assert beta["synopsis"] == "Second"
+    assert beta["features"] == [] and beta["tags"] == []
+    assert beta["image_url"] is None and beta["docs_url"] is None
+
+
+@pytest.mark.parametrize("body", [None, "not [valid toml", "apps = 3"])
+def test_missing_or_broken_catalogue_file(tmp_path, body):
+    client = catalog_client(tmp_path, body)
+    apps = client.get("/api/apps").json()
+    assert len(apps) == 2
+    for a in apps:
+        jsonschema.validate(a, SCHEMA)
+        assert a["synopsis"] == a["description"] and a["image_url"] is None
+
+
+def test_real_catalogue_entries_are_complete_and_valid():
+    import tomllib
+    cat = tomllib.loads(REAL_CATALOG.read_text())["apps"]
+    assert {"atlas", "cradle"} <= set(cat)
+    for name, e in cat.items():
+        assert e["synopsis"].strip()
+        assert 3 <= len(e["features"]) <= 6
+        assert (IMG_DIR / e["image"]).is_file()
+        assert homelab.catalog_view(e, "d")["image_url"].startswith("/static/img/apps/")
+
+
+def test_every_inventory_app_has_a_catalogue_entry():
+    import os
+    import tomllib
+    inv = Path(os.path.expanduser("~/src/homelab/apps.toml"))
+    if not inv.is_file():
+        pytest.skip("homelab inventory not present")
+    names = set(tomllib.loads(inv.read_text()).get("apps", {}))
+    cat = tomllib.loads(REAL_CATALOG.read_text())["apps"]
+    assert names <= set(cat), f"missing catalogue entries: {names - set(cat)}"
+
+
+def test_image_served_statically(tmp_path):
+    client = catalog_client(tmp_path, "")
+    with client:  # the static mount is made at startup
+        r = client.get("/static/img/apps/atlas.svg")
+    assert r.status_code == 200 and b"<svg" in r.content

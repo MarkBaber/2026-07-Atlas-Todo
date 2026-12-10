@@ -539,7 +539,12 @@ paths:
       summary: Homelab apps with deploy state, health and GitLab facts
       responses:
         "200":
-          description: Apps from apps.toml; empty when it is missing.
+          description: >-
+            Apps from apps.toml; empty when it is missing. Each app is merged
+            with its data/app_catalog.toml entry (optional synopsis, features,
+            tags, image_url, docs_url); without an entry the synopsis falls
+            back to the description, features/tags are empty and image_url and
+            docs_url are null.
           content:
             application/json:
               schema:

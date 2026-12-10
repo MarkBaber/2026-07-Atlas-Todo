@@ -374,6 +374,43 @@ def app_work(gitlab: GitLab, project: str) -> Optional[dict]:
     return work
 
 
+DEFAULT_CATALOG = Path(__file__).resolve().parents[2] / "data" / "app_catalog.toml"
+FEATURES_MAX = 6
+
+
+def load_catalog(settings: Settings) -> dict:
+    """App catalogue keyed by apps.toml name; {} when missing or unreadable."""
+    path = Path(settings.APP_CATALOG) if settings.APP_CATALOG else DEFAULT_CATALOG
+    try:
+        with open(path, "rb") as f:
+            apps = tomllib.load(f).get("apps", {})
+    except (OSError, tomllib.TOMLDecodeError):
+        return {}
+    return apps if isinstance(apps, dict) else {}
+
+
+def _str_list(v: object, limit: Optional[int] = None) -> list[str]:
+    items = [x for x in v if isinstance(x, str)] if isinstance(v, list) else []
+    return items[:limit]
+
+
+def _opt_str(v: object) -> Optional[str]:
+    return v if isinstance(v, str) and v else None
+
+
+def catalog_view(entry: object, description: str) -> dict:
+    """Catalogue fields for one app; every field degrades when the entry is absent."""
+    e = entry if isinstance(entry, dict) else {}
+    image = _opt_str(e.get("image"))
+    return {
+        "synopsis": _opt_str(e.get("synopsis")) or description,
+        "features": _str_list(e.get("features"), FEATURES_MAX),
+        "tags": _str_list(e.get("tags")),
+        "image_url": f"/static/img/apps/{image}" if image else None,
+        "docs_url": _opt_str(e.get("docs_url")),
+    }
+
+
 def list_apps(settings: Settings, gitlab: Optional[GitLab] = None) -> list[dict]:
     try:
         with open(settings.HOMELAB_APPS_TOML, "rb") as f:
@@ -382,6 +419,7 @@ def list_apps(settings: Settings, gitlab: Optional[GitLab] = None) -> list[dict]
         return []
     gitlab = gitlab or make_gitlab(settings)
     domain = cfg.get("host", {}).get("domain", "")
+    catalog = load_catalog(settings)
     out = []
     for name, app in cfg.get("apps", {}).items():
         rec = _read_record(settings.HOMELAB_STATE_DIR, name)
@@ -400,6 +438,7 @@ def list_apps(settings: Settings, gitlab: Optional[GitLab] = None) -> list[dict]
                 "name": name,
                 "title": app.get("title", name),
                 "description": app.get("description", ""),
+                **catalog_view(catalog.get(name), app.get("description", "")),
                 "url": f"https://{name}.{domain}",
                 "public_url": app.get("public_url"),
                 "health": probe_health(app["port"]) if "port" in app else "down",

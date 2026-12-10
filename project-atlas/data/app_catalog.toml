@@ -1,0 +1,42 @@
+# Atlas-side catalogue for the Apps page, keyed by the app name in the homelab
+# inventory (apps.toml). Merged into GET /api/apps by services/homelab.py.
+#
+# Per app: synopsis (2-3 sentences), features (max 6 short strings), tags,
+# image (file name under frontend/static/img/apps/, served at /static/img/apps/),
+# docs_url (optional; only a real URL).
+#
+# Missing entry or missing image: the API falls back to the apps.toml
+# description, empty features/tags and image_url = null. The client draws the
+# deterministic fallback itself from image_url = null (a gradient hashed from
+# the app name, with its initial); no server-side generation.
+#
+# Images are hand-written 1200x630 SVG. Add a new app by adding a section here
+# and an SVG beside the others. Unknown keys here (apps not in apps.toml) are
+# ignored. Production: the Dockerfile copies this file to /app/catalog/ and sets
+# APP_CATALOG, because /app/data is a state volume.
+
+[apps.atlas]
+synopsis = "Atlas is the homelab front door and a mission control for long-term personal software projects. It shows every app with its health and deploy state, and tracks projects, tasks and progress from TODO.md files. It can hand tasks to Claude while keeping an eye on your token budget."
+features = [
+  "Per-app health, deployed version and commits behind main",
+  "Promote, Rollback, Backup and Logs through GitLab jobs",
+  "Project progress, tags and full-text search",
+  "TODO.md discovery and sync into tasks",
+  "Run tasks with Claude, with a token-window budget",
+  "XP, streaks and badges for completed work",
+]
+tags = ["homelab", "dashboard", "projects"]
+image = "atlas.svg"
+
+[apps.cradle]
+synopsis = "CRADLE is a newborn tracker for a household of up to four carers, running on a Raspberry Pi on your own network. It logs feeds, nappies, sleep and growth in two taps, and nudges you when the record looks unusual. It is not a medical device and points you to your midwife, health visitor or 111."
+features = [
+  "Two-tap logging of feeds, nappies and sleep",
+  "Growth measurements with UK-WHO centiles (tables to be vendored)",
+  "Reminders and out-of-range prompts pushed via ntfy",
+  "Individual accounts for each carer, invite-only",
+  "Complete exportable history and milestone timeline",
+  "Installable on a phone as a PWA",
+]
+tags = ["family", "health", "tracker"]
+image = "cradle.svg"
