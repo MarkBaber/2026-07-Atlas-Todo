@@ -1064,3 +1064,53 @@ exit_criteria = ["Stream serves broker frames.", "All four producers publish, ga
 value = 2
 value_category = "velocity"
 value_rationale = "Completes IN-04's runtime wiring."
+
+[[task]]
+id = "FE-09"
+phase = 5
+priority = "med"
+status = "todo"
+design = true
+title = "ADR-003: frontend stack for the modern homepage (framework, build step, design system)"
+acceptance = "docs/adr/003-frontend-stack.md records the chosen stack, the superseded 'vanilla, no build step' decision, the Docker build-stage plan, and the rejected alternatives."
+depends = []
+routing = "architect"
+touches = ["project-atlas/docs/adr/", "project-atlas/docs/architecture.md"]
+description = "Operator approved using whatever frameworks give a great-looking, highly functional UI. architecture.md section on the frontend currently says vanilla HTML/JS with no build step (React/Svelte deferred). Decide and record: framework (e.g. Svelte/SvelteKit-static, React+Vite, or Preact) plus component library and styling (e.g. Tailwind + shadcn-style components, or Open Props), icon set, light/dark theming; how the build output is served by FastAPI StaticFiles (still one container); a Node build stage in project-atlas/Dockerfile; how existing views (dashboard, settings, tasks, apps) and their tests migrate or coexist; how JS is tested in CI (a JS runtime is not on the gate allowlist today). Supersedes FE-07 (UI-specialist CSS brief): withdraw FE-07 in the same change. Do not change code. ADR is immutable once written; keep it under 2 pages."
+exit_criteria = ["ADR-003 written with context, decision, consequences and rejected alternatives.", "architecture.md frontend row updated to point to the ADR.", "FE-07 marked superseded."]
+value = 3
+value_category = "velocity"
+value_rationale = "Gates the homepage redesign; the current stack decision forbids a framework."
+
+[[task]]
+id = "FE-10"
+phase = 5
+priority = "med"
+status = "todo"
+title = "App catalogue metadata: synopsis, core features, image per app (contract plus backend)"
+acceptance = "GET /api/apps returns synopsis, features[], tags, image_url and docs_url for each app, from a catalogue file; every app in apps.toml has an entry; unknown apps degrade gracefully."
+depends = ["HL-01"]
+routing = "impl"
+touches = ["project-atlas/contracts/openapi.yaml", "project-atlas/contracts/schemas/app.json", "project-atlas/backend/services/homelab.py", "project-atlas/backend/api/apps.py", "project-atlas/data/app_catalog.toml", "project-atlas/frontend/static/img/apps/", "project-atlas/tests/"]
+description = "The Apps page needs context beyond title and description. Add an Atlas-side catalogue (project-atlas/data/app_catalog.toml, keyed by apps.toml name) with: synopsis (2-3 sentences), features (3-6 short bullet strings), category/tags, docs_url, and image (path under frontend/static/img/apps/). Extend the App schema and openapi.yaml first (additive, all new fields optional), then merge catalogue data into GET /api/apps in services/homelab.py. Provide images for the current apps (atlas, cradle): hand-made SVG or generated illustration files, or screenshots captured with a script (document how in the catalogue README); a deterministic generated fallback is used when an image is missing. Write accurate synopses and features by reading each app's repo README (cradle: ~/src/cradle, atlas: this repo). Contract is law; the Dockerfile must include the data/ and img files. Add tests (missing entry, extra fields, schema validation)."
+exit_criteria = ["Every app in apps.toml has a catalogue entry with synopsis, features and image.", "openapi.yaml and app.json updated additively; contract tests pass.", "Missing catalogue entry degrades gracefully (fallback image, empty features)."]
+value = 3
+value_category = "velocity"
+value_rationale = "Supplies the content the redesigned homepage displays."
+
+[[task]]
+id = "FE-11"
+phase = 5
+priority = "med"
+status = "todo"
+title = "Modern homepage: app catalogue cards, search/filter, health at a glance, dark/light theme"
+acceptance = "/ shows a polished responsive app catalogue: image hero, synopsis, feature chips, health, version, links and the Promote/Rollback/Backup/Logs actions on each card, with search, filter, layout toggle, skeleton loading, empty and error states, keyboard accessibility and dark/light themes."
+depends = ["FE-09", "FE-10"]
+routing = "impl"
+touches = ["project-atlas/frontend/", "project-atlas/Dockerfile", "project-atlas/backend/main.py", "project-atlas/tests/"]
+description = "Rebuild the homepage using the stack chosen in ADR-003 (FE-09). Professional-application look: top bar with Atlas branding, theme toggle and the token widget; a catalogue grid of app cards (hero image, title, category tag, synopsis, up to 4 feature chips with a 'more' popover, health dot with last-checked time, deployed sha and 'N behind main', links to the app and public URL, docs link) and a card detail drawer with the full synopsis, features, deploy history and actions. Keep every existing HL-03 behaviour: Promote/Rollback/Backup/Logs follow the job to completion with confirmation for Promote and Rollback. Add search, filter by category and health, sort, grid/list toggle, skeleton loaders, error and empty states, toasts for action results, responsive down to phone width, prefers-color-scheme with a manual toggle, keyboard navigation and visible focus, aria labels. Include a projects strip or section reusing dashboard data (progress ring, streak). Migrate or wrap existing views so settings, tasks and achievements keep working; keep / landing on the catalogue and index.html reachable. Update the Dockerfile with the build stage from the ADR so the deployed image serves the built assets. Frontend tests must run in CI under the ADR's testing approach. Verify visually in a real browser (screenshots at desktop and phone widths) before reporting done."
+exit_criteria = ["Cards show image, synopsis, feature chips, health, version and links from /api/apps.", "Actions, search, filter, theme toggle and responsive layout work in a real browser.", "Existing settings, tasks, achievements views still work.", "Docker image builds and serves the built frontend.", "Screenshots at desktop and phone widths attached to the MR."]
+value = 4
+value_category = "velocity"
+value_rationale = "Operator request: the homepage is bare and should look professional."
+
