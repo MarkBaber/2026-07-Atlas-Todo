@@ -174,6 +174,12 @@ const api = {
   listAchievements: () => call('listAchievements'),
   /** @param {number} id @returns {Promise<ClaudeRun>} */
   getClaudeRun: (id) => call('getClaudeRun', { params: { id } }),
+  /** @returns {Promise<object>} prefs (contracts/schemas/prefs.json) */
+  getPrefs: () => call('getPrefs'),
+  /** @param {object} body contracts/schemas/prefs_update.json @returns {Promise<object>} */
+  updatePrefs: (body) => call('updatePrefs', { body }),
+  /** @param {{delta: number, reason: string}} body @returns {Promise<object>} the appended ledger row */
+  createTokenCorrection: (body) => call('createTokenCorrection', { body }),
 };
 
 /** @param {unknown} err */
@@ -466,6 +472,7 @@ if (document.readyState === 'loading') {
 // Read-only handle for views and the browser console; no commit, no event injection.
 window.Atlas = Object.freeze({
   api,
+  ApiError,
   store: Object.freeze({ get: store.get, subscribe: store.subscribe }),
   route: () => currentRoute,
   refreshAll,
