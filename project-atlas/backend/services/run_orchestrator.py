@@ -7,19 +7,22 @@ Execution is synchronous: ``process_next`` runs the oldest queued run.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.core import events
+from backend.core.config import Settings
 from backend.core.models import ClaudeRun, Task
+from backend.services import token_tracker
 from backend.services.claude_client import (
     ClaudeClient, ClaudeRequest, ResultStatus, RunMode,
 )
 
 QUEUE_DEPTH = 1
+WARN_PCT = 80
 
 
 class QueueFull(Exception):
@@ -30,25 +33,52 @@ class InvalidTransition(Exception):
     """Operation not valid for the run's current status."""
 
 
+class OverBudget(Exception):
+    """Token window exhausted (TK-03); the API maps this to 429 with ``reset_eta``."""
+
+    def __init__(self, reset_eta: datetime) -> None:
+        super().__init__("token window budget exhausted")
+        self.reset_eta = reset_eta
+
+
 def _now() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class RunOrchestrator:
-    def __init__(self, client: ClaudeClient) -> None:
+    def __init__(self, client: ClaudeClient, settings: Optional[Settings] = None) -> None:
         self.client = client
+        self.settings = settings
+
+    def _precheck(self, s: Session, task_id: int, override: bool) -> None:
+        """Warn event at >=80 pct of budget; OverBudget at >=100 pct unless overridden."""
+        st = token_tracker.status(s, settings=self.settings)
+        usage, budget = st["window_usage"], st["budget"]
+        if usage >= budget and not override:
+            eta = st["reset_eta"] or (
+                datetime.now(timezone.utc)
+                + timedelta(hours=(self.settings or Settings()).TOKEN_WINDOW_HOURS))
+            raise OverBudget(eta)
+        if usage * 100 >= WARN_PCT * budget:
+            events.emit(s, "budget_warning", "task", task_id, {
+                "window_usage": usage, "budget": budget,
+                "percent": round(usage * 100 / budget) if budget else 100,
+                "reset_eta": st["reset_eta"].isoformat() if st["reset_eta"] else None,
+                "override": override and usage >= budget})
 
     def _set(self, s: Session, run: ClaudeRun, status: str, **extra: Any) -> None:
         run.status = status
         events.emit(s, "claude_run", "claude_run", run.id,
                     {"status": status, "task_id": run.task_id, **extra})
 
-    def submit(self, s: Session, task_id: int, mode: RunMode = RunMode.PLAN) -> ClaudeRun:
+    def submit(self, s: Session, task_id: int, mode: RunMode = RunMode.PLAN,
+               override: bool = False) -> ClaudeRun:
         if s.get(Task, task_id) is None:
             raise LookupError(f"task {task_id} not found")
         queued = s.scalars(select(ClaudeRun).where(ClaudeRun.status == "queued")).all()
         if len(queued) >= QUEUE_DEPTH:
             raise QueueFull("a run is already queued")
+        self._precheck(s, task_id, override)
         run = ClaudeRun(task_id=task_id, status="queued",
                         prompt_context={"mode": mode.value, "answers": {}})
         s.add(run)
