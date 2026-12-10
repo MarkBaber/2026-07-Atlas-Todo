@@ -58,7 +58,7 @@ One checkbox = one atomic agent task. Phases per docs/roadmap.md.
 - [ ] FE-01 !! Implement app.js store + hash router + contract-typed fetch client (no UI polish)
 - [ ] FE-02 ! Implement SSE subscriber with 10 s poll fallback
 - [ ] FE-03 ! Wire dashboard: project cards from `/api/projects` (+progress, tags) using placeholder styling
-- [ ] FE-04 Wire task list + task modal (view, complete, run-with-Claude incl. clarify loop UI)
+- [x] FE-04 Wire task list + task modal (view, complete, run-with-Claude incl. clarify loop UI)
 - [ ] FE-05 Wire token widget (status poll + SSE debits, countdown, warn/block states)
 - [ ] FE-06 Wire achievements page + badge unlock toast
 - [ ] FE-07 [design] Produce component design brief (tokens, states, copy) for hand-off to UI-specialist model; apply returned CSS as an isolated diff
@@ -70,7 +70,7 @@ One checkbox = one atomic agent task. Phases per docs/roadmap.md.
 
 ## Phase 6 — Integration, deploy, hardening
 
-- [ ] IN-01 !! [sim] End-to-end sim test: scan fixture TODO.md → tasks appear → complete one → XP/badge → run sim Claude task → ledger debited
+- [x] IN-01 !! [sim] End-to-end sim test: scan fixture TODO.md → tasks appear → complete one → XP/badge → run sim Claude task → ledger debited
 - [ ] IN-02 ! Add schemathesis contract-fuzz run to CI script against sim-mode server
 - [ ] IN-03 Dockerfile + volume layout (opt-in), README run instructions
 - [x] IN-04 In-app notifications (streak-at-risk, reset, run finished, badge) via SSE + prefs toggles

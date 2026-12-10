@@ -666,7 +666,7 @@ value_rationale = "Atlas phase 5-frontend task, priority med in the original bac
 id = "FE-04"
 phase = 5
 priority = "low"
-status = "todo"
+status = "done"
 title = "Task list plus task modal (complete, run-with-Claude incl. clarify loop)"
 acceptance = "awaiting_input renders question UI; resume works against sim client."
 depends = ["FE-02", "CL-04"]
@@ -748,7 +748,7 @@ value_rationale = "Atlas phase 5-frontend task, priority low in the original bac
 id = "IN-01"
 phase = 6
 priority = "high"
-status = "todo"
+status = "done"
 sim = true
 title = "End-to-end sim test (scan, tasks, complete, XP, sim run, ledger)"
 acceptance = "Single pytest scenario in tests/sim/ passes with SIM_MODE=1 only."
