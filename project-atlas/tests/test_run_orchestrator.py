@@ -93,3 +93,48 @@ def test_failed_result_and_client_exception(db):
         RunOrchestrator(Boom()).process_next(s)
         assert run2.status == "failed" and run2.error == "boom"
         assert _statuses(s)[-1] == "failed"
+
+
+# --- TK-03: budget precheck ---
+from backend.core.config import Settings
+from backend.services import token_tracker
+from backend.services.run_orchestrator import OverBudget
+
+
+def _orch():
+    return RunOrchestrator(SimClaudeClient(), Settings(TOKEN_WINDOW_BUDGET=1000, TOKEN_WINDOW_HOURS=5))
+
+
+def _use(s, n):
+    token_tracker.record(s, "m", n, 0)
+
+
+def test_below_80_no_warning(db):
+    with session_scope() as s:
+        _use(s, 799)
+        _orch().submit(s, 1)
+        assert events.query(s, "budget_warning") == []
+
+
+def test_warn_at_80(db):
+    with session_scope() as s:
+        _use(s, 800)
+        assert _orch().submit(s, 1).status == "queued"
+        (e,) = events.query(s, "budget_warning")
+        assert e.payload["percent"] == 80 and e.payload["override"] is False
+
+
+def test_block_at_100_with_reset_eta(db):
+    with session_scope() as s:
+        _use(s, 1000)
+        with pytest.raises(OverBudget) as ei:
+            _orch().submit(s, 1)
+        assert ei.value.reset_eta is not None
+        assert events.query(s, "claude_run") == []
+
+
+def test_override_allows_at_100(db):
+    with session_scope() as s:
+        _use(s, 1000)
+        assert _orch().submit(s, 1, override=True).status == "queued"
+        assert events.query(s, "budget_warning")[0].payload["override"] is True
