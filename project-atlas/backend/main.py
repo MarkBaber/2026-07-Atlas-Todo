@@ -17,6 +17,7 @@ from backend.services import events_ticker, notifications
 
 PROBLEM_JSON = "application/problem+json"
 FRONTEND_DIR = Path(__file__).resolve().parents[1] / "frontend"
+SPA_DIR = FRONTEND_DIR / "dist"  # Vite build output (ADR-003), served under /app/
 
 
 def problem(status: int, title: str, detail: str | None = None, **extra) -> JSONResponse:
@@ -77,6 +78,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # declarative bases exist: core.models and core.database (events log).
         models.Base.metadata.create_all(get_engine())
         init_db()
+        if SPA_DIR.is_dir():  # must precede the "/" mount
+            app.mount("/app", StaticFiles(directory=SPA_DIR, html=True), name="spa")
         if FRONTEND_DIR.is_dir():
             app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
         ticker = asyncio.create_task(events_ticker.run(session_scope))

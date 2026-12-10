@@ -21,6 +21,22 @@ pytest:
   script:
     - uv run --no-project --directory project-atlas --with-requirements requirements.txt python -B -m pytest -q -p no:cacheprovider
 
+# New JS jobs (ADR-003). allow_failure until it is confirmed the runner host has
+# Node >= 22 (shell executor, user tau); then flip and drop allow_failure.
+web:
+  stage: test
+  allow_failure: true
+  before_script:
+    - export PATH="$HOME/.local/bin:$PATH"
+    - node --version
+  script:
+    - cd project-atlas/frontend
+    - npm ci
+    - npm run gen:api:check
+    - npm run check
+    - npm run build
+    - npm test
+
 include:
   - project: catana/homelab
     file: ci/deploy.gitlab-ci.yml
