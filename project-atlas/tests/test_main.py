@@ -22,10 +22,27 @@ def test_not_found_is_problem_json():
     assert body["status"] == 404 and body["title"]
 
 
-def test_sse_stub():
-    with make_client().stream("GET", "/api/events/stream") as r:
-        assert r.status_code == 200
-        assert r.headers["content-type"].startswith("text/event-stream")
+def test_sse_stream_route_serves_broker_frames():
+    import asyncio
+
+    from backend.services import notifications
+
+    app = create_app(Settings(SIM_MODE=True, ANTHROPIC_API_KEY="", _env_file=None))
+    route = next(r for r in app.routes if getattr(r, "path", "") == "/api/events/stream")
+
+    async def go():
+        resp = await route.endpoint()
+        assert resp.media_type == "text/event-stream"
+        it = resp.body_iterator
+        assert await it.__anext__() == ": connected\n\n"
+        notifications.BROKER.send("badge_unlocked", {"key": "first_blood"})
+        frame = await asyncio.wait_for(it.__anext__(), 1)
+        await it.aclose()
+        return frame
+
+    frame = asyncio.run(go())
+    assert frame.startswith("event: badge_unlocked\ndata: ")
+    assert not notifications.BROKER._subs
 
 
 def test_each_router_is_mounted(monkeypatch):

@@ -118,3 +118,29 @@ def status(
         "reset_eta": reset_eta(rows, now, window),
         "burn_rate": burn_rate(rows, now, window),
     }
+
+
+def check_window_reset(
+    session: Session,
+    state: dict,
+    now: Optional[datetime] = None,
+    settings: Optional[Settings] = None,
+) -> bool:
+    """Publish `token_window_reset` once the reset ETA seen on an earlier tick has passed.
+
+    `state` is caller-owned ({"eta": datetime|None}); call periodically.
+    """
+    from backend.services import notifications
+
+    now = now or datetime.now(timezone.utc)
+    prev = state.get("eta")
+    state["eta"] = status(session, now, settings)["reset_eta"]
+    if prev is None or _utc(now) < _utc(prev):
+        return False
+    window, budget = _window(settings)
+    return notifications.BROKER.publish(
+        session,
+        "token_window_reset",
+        {"window_hours": int(window.total_seconds() // 3600), "budget": budget,
+         "ts": _utc(now).isoformat()},
+    )
