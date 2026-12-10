@@ -164,3 +164,24 @@ body[data-route="achievements"] #achievements-view {
 .job-panel header { display: flex; gap: 10px; align-items: center; }
 .job-status { color: var(--muted); }
 .job-panel pre { max-height: 320px; overflow: auto; margin: 8px 0 0; font-size: 0.8rem; white-space: pre-wrap; }
+
+#settings-view {
+  display: none;
+  padding-block: 16px;
+}
+body[data-route="settings"] #settings-view {
+  display: block;
+}
+#settings-view fieldset {
+  margin-block: 12px;
+}
+#settings-view label {
+  display: block;
+  margin-block: 6px;
+}
+.settings-error {
+  color: #b00020;
+}
+.settings-status {
+  color: var(--muted);
+}

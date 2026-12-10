@@ -9,6 +9,39 @@
   <h1>Achievements</h1>
   <ul id="achievement-grid" class="badge-grid"></ul>
 </section>
+<section id="settings-view">
+  <h1>Settings</h1>
+  <p id="settings-error" class="settings-error" role="alert" hidden></p>
+  <form id="prefs-form">
+    <label>Scan roots (one path per line)
+      <textarea id="pref-scan-roots" rows="4" cols="50"></textarea>
+    </label>
+    <label>Token budget
+      <input id="pref-token-budget" type="number" min="1" step="1">
+    </label>
+    <label><input id="pref-gamification" type="checkbox"> Gamification enabled</label>
+    <fieldset>
+      <legend>Notifications</legend>
+      <label><input id="pref-notify-streak_at_risk" type="checkbox"> Streak at risk</label>
+      <label><input id="pref-notify-reset" type="checkbox"> Token window reset</label>
+      <label><input id="pref-notify-run_finished" type="checkbox"> Run finished</label>
+      <label><input id="pref-notify-badge" type="checkbox"> Badge unlocked</label>
+    </fieldset>
+    <button type="submit" id="prefs-save">Save settings</button>
+    <span id="prefs-status" class="settings-status" role="status"></span>
+  </form>
+  <form id="correction-form">
+    <h2>Ledger correction</h2>
+    <label>Signed delta (tokens, non-zero)
+      <input id="correction-delta" type="number" step="1" required>
+    </label>
+    <label>Reason (max 80 characters)
+      <input id="correction-reason" type="text" maxlength="80" required>
+    </label>
+    <button type="submit" id="correction-submit">Add correction</button>
+    <span id="correction-status" class="settings-status" role="status"></span>
+  </form>
+</section>
 <div id="badge-toast" class="badge-toast" role="status" aria-live="polite" hidden></div>
 <section id="token-widget" data-token-widget data-level="ok" aria-label="Token budget">
   <h2>Token budget <span data-token-estimated>estimated</span></h2>
@@ -24,3 +57,4 @@
 <script src="static/js/token_widget.js"></script>
 <script src="static/js/dashboard.js"></script>
 <script src="static/js/achievements.js"></script>
+<script src="static/js/settings.js"></script>
