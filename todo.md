@@ -35,8 +35,8 @@ One checkbox = one atomic agent task. Phases per docs/roadmap.md.
 ## Phase 3 — Claude integration & token credits
 
 - [ ] CL-01 !! [sim] Define `ClaudeClient` protocol in `services/claude_client.py` (execute, modes, structured result per claude.md §4)
-- [ ] CL-02 !! [sim] Implement `sim/sim_claude_client.py` (fixture-driven responses, configurable latency/errors/tokens) + tests
-- [ ] CL-03 ! [sim] Implement run orchestrator: lifecycle queued→running→awaiting_input→done/failed, persistence, events + tests
+- [x] CL-02 !! [sim] Implement `sim/sim_claude_client.py` (fixture-driven responses, configurable latency/errors/tokens) + tests
+- [x] CL-03 ! [sim] Implement run orchestrator: lifecycle queued→running→awaiting_input→done/failed, persistence, events + tests
 - [ ] CL-04 ! [sim] Implement `/api/claude/runs` endpoints (submit 202, get, input-resume, cancel) + contract tests
 - [ ] TK-01 !! [sim] Implement token ledger service (record, window aggregation, remaining, reset_eta, burn rate) + property tests on window math
 - [ ] TK-02 ! [sim] Implement `/api/tokens/status` + `/ledger` + contract tests
@@ -51,7 +51,7 @@ One checkbox = one atomic agent task. Phases per docs/roadmap.md.
 - [ ] GM-02 ! [sim] Implement idempotent badge unlock (Achievement insert on key, badge_unlocked event) + tests
 - [ ] GM-03 [sim] Implement `/api/gamification/state` + `/achievements` + contract tests
 - [ ] GM-04 [sim] Implement cache rebuild-from-events admin path + test proving fold determinism
-- [ ] GM-05 [sim] Implement streak-at-risk detection (pure function of events + clock protocol) + tests
+- [x] GM-05 [sim] Implement streak-at-risk detection (pure function of events + clock protocol) + tests
 
 ## Phase 5 — Frontend
 
@@ -62,6 +62,7 @@ One checkbox = one atomic agent task. Phases per docs/roadmap.md.
 - [ ] FE-05 Wire token widget (status poll + SSE debits, countdown, warn/block states)
 - [ ] FE-06 Wire achievements page + badge unlock toast
 - [ ] FE-07 [design] Produce component design brief (tokens, states, copy) for hand-off to UI-specialist model; apply returned CSS as an isolated diff
+- [ ] BE-11 [sim] Prefs (GET/PATCH /api/prefs) and ledger-correction endpoints: contract plus backend (unblocks FE-08, IN-04)
 - [ ] FE-08 Implement settings page (scan roots, window budget/hours, gamification toggle, ledger correction)
 
 ## Phase 6 — Integration, deploy, hardening
@@ -71,3 +72,4 @@ One checkbox = one atomic agent task. Phases per docs/roadmap.md.
 - [ ] IN-03 Dockerfile + volume layout (opt-in), README run instructions
 - [ ] IN-04 In-app notifications (streak-at-risk, reset, run finished, badge) via SSE + prefs toggles
 - [ ] IN-05 [design] Write v2 candidates ADR: TODO.md write-back, subtasks, GitHub Issues source, multi-user/auth
+- [ ] IN-06 [sim] Wire the notifications broker into /api/events/stream and the event producers (follow-up to IN-04)
