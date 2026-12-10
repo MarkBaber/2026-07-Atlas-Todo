@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apps - Atlas</title>
+  <link rel="stylesheet" href="static/css/style.css">
+</head>
+<body class="apps-body">
+  <header class="apps-header">
+    <h1>Apps</h1>
+    <nav><a href="index.html">Projects</a></nav>
+  </header>
+  <p id="apps-status" class="apps-status" role="status" aria-live="polite">Loading apps…</p>
+  <ul id="apps-list" class="apps-list"></ul>
+  <section id="job-panel" class="job-panel" hidden aria-live="polite">
+    <header>
+      <strong id="job-title"></strong>
+      <span id="job-status" class="job-status"></span>
+      <a id="job-link" href="#" target="_blank" rel="noopener" hidden>job</a>
+      <button type="button" id="job-close">Close</button>
+    </header>
+    <pre id="job-log"></pre>
+  </section>
+  <script src="static/js/apps.js"></script>
+</body>
+</html>
