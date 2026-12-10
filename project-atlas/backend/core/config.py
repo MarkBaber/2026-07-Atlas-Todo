@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     HOMELAB_STATE_DIR: str = "/srv/homelab/state"
     GITLAB_URL: str = "http://nightshift-vm"
     GITLAB_TOKEN: str = ""  # empty -> simulated GitLab answers
+    APP_CATALOG: str = ""  # path to app_catalog.toml; empty -> data/app_catalog.toml in the repo
     HOST: str = "127.0.0.1"
     PORT: int = 8000
 

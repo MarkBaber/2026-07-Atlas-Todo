@@ -14,6 +14,9 @@ RUN pip install -r requirements.txt \
 COPY backend ./backend
 COPY frontend ./frontend
 COPY contracts ./contracts
+# /app/data is the state volume at runtime, so the catalogue lives elsewhere.
+COPY data/app_catalog.toml ./catalog/app_catalog.toml
+ENV APP_CATALOG=/app/catalog/app_catalog.toml
 
 USER 10001
 
