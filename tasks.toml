@@ -823,3 +823,150 @@ exit_criteria = ["Each candidate has trigger condition plus rough design sketch.
 value = 2
 value_category = "velocity"
 value_rationale = "Atlas phase 6-hardening task, priority low in the original backlog."
+
+# --- Homelab front door (2026-12-10). ATLAS lists and operates the apps that
+# catana/homelab deploys to homeos. See that repo's README: apps.toml is the
+# inventory, bin/hl writes /srv/homelab/state/<app>.json, and every app's main
+# pipeline carries manual hl:deploy / hl:rollback / hl:backup / hl:logs jobs.
+
+[[task]]
+id = "HL-01"
+phase = 6
+priority = "high"
+status = "todo"
+sim = true
+title = "Apps inventory API: GET /api/apps from homelab apps.toml, deploy state and GitLab"
+acceptance = "GET /api/apps returns each app in apps.toml with live health, deployed and previous sha, recent history and how far main is ahead."
+depends = []
+routing = "impl"
+touches = ["project-atlas/backend/services/homelab.py", "project-atlas/backend/api/apps.py", "project-atlas/backend/main.py", "project-atlas/backend/core/config.py", "project-atlas/contracts/openapi.yaml", "project-atlas/contracts/schemas/app.json", "project-atlas/tests/test_homelab_apps.py", "project-atlas/.env.example"]
+description = """ATLAS becomes the homelab front door. Add four Settings fields in backend/core/config.py: HOMELAB_APPS_TOML (default /srv/homelab/current/apps.toml), HOMELAB_STATE_DIR (default /srv/homelab/state), GITLAB_URL (default http://nightshift-vm) and GITLAB_TOKEN (default empty). Document them in .env.example.
+
+New backend/services/homelab.py:
+- Load apps.toml with tomllib. It has [host] (domain, tailnet_ip, gitlab_url) and [apps.<name>] tables (title, description, gitlab = project path, port, public_url optional).
+- Read each app's deploy record from HOMELAB_STATE_DIR/<name>.json: {"current": sha|null, "previous": sha|null, "history": [{"at", "action", "sha", "result"}]}. A missing file means not deployed.
+- Probe live health with GET http://127.0.0.1:<port>/ (httpx, 3 s timeout). Any status below 500 is "up" (apps answer 401 or 302 at a login wall); 5xx is "error"; a connection failure is "down".
+- Get GitLab facts through a small GitLab protocol, project ids URL-encoded from the path: the latest pipeline on main (id, status, sha), and commits main is ahead of the deployed sha (GET /projects/:id/repository/compare?from=<deployed>&to=main, count the commits). Use the real httpx client when GITLAB_TOKEN is set, otherwise a SimGitLab with canned answers. GitLab errors degrade to null fields, never a 500.
+
+New backend/api/apps.py: GET /api/apps returns a list of {name, title, description, url: "https://<name>.<domain>", public_url, health, deployed: {sha, previous, at}, main: {sha, behind, pipeline_id, pipeline_status}, history: last 5 entries}. A missing apps.toml returns []. Mount it in backend/main.py. Add the path to contracts/openapi.yaml and an App schema in contracts/schemas/app.json (contracts are law: the contract tests must stay green). Leave the other routers alone. Tests use a tmp_path apps.toml and state dir and SimGitLab. For the health probe, use a throwaway local socket server answering 401 and a closed port; no other network."""
+exit_criteria = [
+  "project-atlas/tests/test_homelab_apps.py: GET /api/apps lists every app in a fixture apps.toml with deployed sha, previous sha and the last 5 history entries from a fixture state dir",
+  "project-atlas/tests/test_homelab_apps.py: health is up for a local port answering 401 and down for a closed port",
+  "project-atlas/tests/test_homelab_apps.py: main.behind comes from the SimGitLab compare, and GET /api/apps is [] when apps.toml is missing",
+  "The project verify gate (pytest in project-atlas, contract tests included) is green",
+]
+value = 5
+value_category = "leverage"
+value_rationale = "First half of the homelab Apps page (interview 2026-12-10): one place to see every production app and whether it is behind main."
+
+[[task]]
+id = "HL-02"
+phase = 6
+priority = "high"
+status = "todo"
+sim = true
+title = "App actions: Promote, Rollback, Backup and Logs by playing the hl:* GitLab jobs"
+acceptance = "POST /api/apps/{name}/actions/{action} plays or retries the matching hl:* job on the app's latest main pipeline; GET .../jobs/{id} returns its status and log tail."
+depends = ["HL-01"]
+routing = "impl"
+touches = ["project-atlas/backend/services/homelab.py", "project-atlas/backend/api/apps.py", "project-atlas/contracts/openapi.yaml", "project-atlas/tests/test_homelab_actions.py"]
+description = """Production changes only when someone presses a button. The buttons run GitLab jobs; ATLAS never touches Docker. Extend the GitLab protocol and SimGitLab from HL-01 (SimGitLab records the calls it gets).
+
+POST /api/apps/{name}/actions/{action}, where action is one of promote, rollback, backup or logs. These map to the jobs hl:deploy, hl:rollback, hl:backup and hl:logs on the app's latest main pipeline (GET /projects/:id/pipelines?ref=main&per_page=1, then GET /projects/:id/pipelines/:pid/jobs). Run the job with POST /projects/:id/jobs/:job_id/play when its status is manual, or POST .../retry otherwise.
+- promote returns 409 with a reason when hl:deploy is missing or skipped (the pipeline's tests failed) or the pipeline is still running.
+- A running job of the same name returns 409.
+- An unknown app or action returns 404.
+- The response is {job_id, name, status, web_url}.
+
+GET /api/apps/{name}/jobs/{job_id} returns {status, web_url, log}, where log is the last 200 lines of GET /projects/:id/jobs/:id/trace with ANSI escapes and GitLab section markers stripped. The page polls it to follow an action and to show Logs.
+
+Add both paths to contracts/openapi.yaml."""
+exit_criteria = [
+  "project-atlas/tests/test_homelab_actions.py: promote plays a manual hl:deploy job and returns its id; rollback on a finished hl:rollback job calls retry",
+  "project-atlas/tests/test_homelab_actions.py: promote is 409 when hl:deploy is skipped or the pipeline is running; unknown app or action is 404",
+  "project-atlas/tests/test_homelab_actions.py: the job endpoint returns status and the last 200 trace lines without ANSI escapes",
+  "The project verify gate (pytest in project-atlas, contract tests included) is green",
+]
+value = 5
+value_category = "leverage"
+value_rationale = "The GUI promote/rollback/backup the homelab interview asked for; without it every deploy is a trip to GitLab."
+
+[[task]]
+id = "HL-03"
+phase = 6
+priority = "high"
+status = "todo"
+sim = true
+title = "Apps page: the homelab front door with Promote / Rollback / Backup / Logs buttons"
+acceptance = "The Apps page lists each app as a card with links, health, version state and action buttons that follow the job to completion."
+depends = ["HL-01", "HL-02"]
+routing = "impl"
+touches = ["project-atlas/frontend/apps.html", "project-atlas/frontend/static/js/apps.js", "project-atlas/frontend/static/css/style.css", "project-atlas/backend/main.py", "project-atlas/tests/test_apps_page.py"]
+description = """Plain HTML and JS, no build step, as architecture.md requires. Serve frontend/ from the backend with StaticFiles(html=True) after the API routers, so /api keeps precedence. Make / show the Apps page: either redirect / to /apps.html, or mount so that apps.html is the landing page. index.html stays reachable.
+
+One card per app from GET /api/apps:
+- title, linked to url, plus the public_url link when there is one;
+- a health dot (up, error or down);
+- the deployed short sha and the time it was deployed;
+- "N behind main" with the pipeline status;
+- the last 5 history entries, collapsed.
+
+Buttons:
+- Promote, enabled only when behind > 0 and the pipeline succeeded;
+- Rollback, enabled only when there is a previous sha;
+- Backup;
+- Logs.
+
+Promote and Rollback ask for confirmation, naming the app and sha. Each action POSTs to /api/apps/{name}/actions/{action}, then polls GET /api/apps/{name}/jobs/{id} every 3 s. It shows status and the log tail in a panel until the job finishes, and then refreshes the card. The whole list refreshes every 30 s. Calm, dense, dark-friendly styling consistent with style.css. Each card is also how you navigate to the app."""
+exit_criteria = [
+  "project-atlas/tests/test_apps_page.py: GET / leads to the Apps page (200 or a redirect to it) and the page loads static/js/apps.js",
+  "project-atlas/tests/test_apps_page.py: apps.js calls /api/apps and /api/apps/{name}/actions/ and polls the jobs endpoint",
+  "The project verify gate (pytest in project-atlas) is green",
+]
+value = 4
+value_category = "leverage"
+value_rationale = "The visible half of the homelab front door: navigate to every app and operate production from one page."
+
+[[task]]
+id = "HL-04"
+phase = 6
+priority = "high"
+status = "todo"
+sim = true
+title = "Package ATLAS as a homelab app on homeos (Dockerfile, compose, CI deploy jobs)"
+acceptance = "ATLAS builds as an image, its compose stack runs it on 127.0.0.1:8100 with the homelab inventory mounted read-only, and its main pipeline carries the hl:* jobs."
+depends = ["HL-01"]
+routing = "impl"
+touches = ["project-atlas/Dockerfile", "project-atlas/.dockerignore", "project-atlas/deploy/compose.yaml", ".gitlab-ci.yml", "project-atlas/README.md", "project-atlas/tests/test_deploy_files.py"]
+description = """Follow catana/homelab's app contract (README "Add an app"); Cradle's Dockerfile and scripts/deploy/docker/compose.yaml are the model.
+
+project-atlas/Dockerfile:
+- python:3.12-slim, a system user with uid 10001, pip install -r requirements.txt, copy backend/, frontend/ and contracts/.
+- A HEALTHCHECK that GETs http://127.0.0.1:8100/api/apps with python urllib.
+- CMD uvicorn --factory backend.main:create_app --host 127.0.0.1 --port 8100.
+
+project-atlas/deploy/compose.yaml:
+- name atlas, service atlas, build context .., image atlas:local, restart unless-stopped.
+- network_mode: host. It must reach the apps on 127.0.0.1 for health and GitLab over the tailnet, and it binds 127.0.0.1 only, so only Caddy (https://atlas.home.catana.org.uk) reaches it.
+- Environment: DATABASE_URL=sqlite:////app/data/atlas.db, SIM_MODE=1, HOMELAB_APPS_TOML=/srv/homelab/current/apps.toml, HOMELAB_STATE_DIR=/srv/homelab/state, GITLAB_URL=http://nightshift-vm, GITLAB_TOKEN=${GITLAB_TOKEN:-}.
+- Volumes: /srv/homelab:/srv/homelab:ro and /srv/appdata/atlas/data:/app/data.
+- read_only with a /tmp tmpfs, cap_drop ALL, no-new-privileges, mem_limit 256m.
+
+.gitlab-ci.yml (a protected path, listed in touches) adds:
+include: [{project: catana/homelab, file: ci/deploy.gitlab-ci.yml}]
+
+The README gets a short "Production" section. The apps.toml entry and GITLAB_TOKEN in /srv/appdata/atlas/.env are operator steps on catana/homelab and homeos, not part of this task.
+
+tests/test_deploy_files.py checks the files statically (yaml/text):
+- the compose service uses host networking;
+- the command binds 127.0.0.1:8100;
+- the homelab mount is read-only;
+- the Dockerfile has a HEALTHCHECK and a non-root USER;
+- .gitlab-ci.yml includes catana/homelab."""
+exit_criteria = [
+  "project-atlas/tests/test_deploy_files.py: compose uses host networking, binds 127.0.0.1:8100 and mounts /srv/homelab read-only; the Dockerfile has HEALTHCHECK and a non-root USER; .gitlab-ci.yml includes catana/homelab ci/deploy.gitlab-ci.yml",
+  "The project verify gate (pytest in project-atlas) is green",
+]
+value = 4
+value_category = "leverage"
+value_rationale = "Puts the Apps page in production: ATLAS is homelab app #1 and deploys through the same buttons it shows."
