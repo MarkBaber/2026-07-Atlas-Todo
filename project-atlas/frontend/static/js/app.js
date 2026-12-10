@@ -224,6 +224,12 @@ async function loadTasks(projectId) {
   return list;
 }
 
+/** Projects, then each project's tasks (the dashboard derives progress from them). */
+async function loadProjectTasks() {
+  const projects = await loadProjects();
+  await Promise.allSettled(projects.map((p) => loadTasks(p.id)));
+}
+
 /** @param {Task} task */
 function upsertTask(task) {
   const current = store.get().tasks;
@@ -344,7 +350,7 @@ function reduceEvent(name, payload) {
 /** Refetch every REST resource the store holds (startup, reconnect, polling fallback). */
 async function refreshAll() {
   const results = await Promise.allSettled([
-    loadProjects(),
+    loadProjectTasks(),
     loadTokens(),
     loadGamification(),
     loadAchievements(),
