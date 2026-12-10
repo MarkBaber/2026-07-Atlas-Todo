@@ -1,0 +1,30 @@
+name: atlas
+
+services:
+  atlas:
+    build:
+      context: ..
+    image: atlas:local
+    # Host networking: ATLAS must reach the apps on 127.0.0.1 (health) and
+    # GitLab over the tailnet. It binds 127.0.0.1:8100 only, so only Caddy
+    # (https://atlas.home.catana.org.uk) reaches it.
+    network_mode: host
+    environment:
+      DATABASE_URL: sqlite:////app/data/atlas.db
+      SIM_MODE: "1"
+      HOMELAB_APPS_TOML: /srv/homelab/current/apps.toml
+      HOMELAB_STATE_DIR: /srv/homelab/state
+      GITLAB_URL: http://nightshift-vm
+      GITLAB_TOKEN: ${GITLAB_TOKEN:-}
+    volumes:
+      - /srv/homelab:/srv/homelab:ro
+      - /srv/appdata/atlas/data:/app/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    restart: unless-stopped
