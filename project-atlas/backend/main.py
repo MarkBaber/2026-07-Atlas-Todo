@@ -1,4 +1,5 @@
-# FastAPI app factory: routers mounted, RFC 7807 problem+json errors, SSE stub.
+# FastAPI app factory: routers mounted, RFC 7807 problem+json errors, SSE stream.
+import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -11,7 +12,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from backend.api import apps, claude, gamification, prefs, projects, search, tags, tasks, todo, tokens
 from backend.core.config import Settings, get_settings
 from backend.core import models
-from backend.core.database import get_engine, init_db
+from backend.core.database import get_engine, init_db, session_scope
+from backend.services import events_ticker, notifications
 
 PROBLEM_JSON = "application/problem+json"
 FRONTEND_DIR = Path(__file__).resolve().parents[1] / "frontend"
@@ -35,10 +37,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/api/events/stream", tags=["events"])
     async def stream_events() -> StreamingResponse:
-        async def frames():
-            yield ": connected\n\n"
-
-        return StreamingResponse(frames(), media_type="text/event-stream")
+        return StreamingResponse(
+            notifications.frames(notifications.BROKER), media_type="text/event-stream"
+        )
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error(request: Request, exc: StarletteHTTPException):
@@ -78,7 +79,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         init_db()
         if FRONTEND_DIR.is_dir():
             app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
-        yield
+        ticker = asyncio.create_task(events_ticker.run(session_scope))
+        try:
+            yield
+        finally:
+            ticker.cancel()
 
     app.router.lifespan_context = lifespan
 

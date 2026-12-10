@@ -222,4 +222,16 @@ def unlock_badge(
         },
         ts=ts,
     )
+    from backend.services import notifications  # lazy: notifications imports this module
+
+    notifications.publish_after_commit(  # delivered only after the caller commits
+        session,
+        "badge_unlocked",
+        {
+            "achievement_id": achievement.id,
+            "key": key,
+            "unlocked_at": achievement.unlocked_at.isoformat(),
+            "ts": event_log._utc_naive(ts).isoformat(),
+        },
+    )
     return achievement

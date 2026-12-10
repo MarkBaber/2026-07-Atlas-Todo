@@ -16,13 +16,16 @@ from sqlalchemy.orm import Session
 from backend.core import events
 from backend.core.config import Settings
 from backend.core.models import ClaudeRun, Task
-from backend.services import token_tracker
+from backend.services import notifications, token_tracker
 from backend.services.claude_client import (
     ClaudeClient, ClaudeRequest, ResultStatus, RunMode,
 )
 
 QUEUE_DEPTH = 1
 WARN_PCT = 80
+
+# error_category values allowed by contracts/sse-events.md; others are omitted.
+CONTRACT_ERROR_CATEGORIES = {"rate_limit", "overloaded", "auth", "bad_request", "timeout"}
 
 
 class QueueFull(Exception):
@@ -137,4 +140,10 @@ class RunOrchestrator:
         run.error = error
         run.finished_at = _now()
         self._set(s, run, status)
+        payload = {"run_id": run.id, "task_id": run.task_id, "status": status,
+                   "mode": (run.prompt_context or {}).get("mode", "plan")}
+        category = ((run.result or {}).get("error") or {}).get("category")
+        if status == "failed" and category in CONTRACT_ERROR_CATEGORIES:
+            payload["error_category"] = category
+        notifications.publish_after_commit(s, "run_completed", payload)
         return run
