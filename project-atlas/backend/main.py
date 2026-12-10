@@ -1,13 +1,18 @@
 # FastAPI app factory: routers mounted, RFC 7807 problem+json errors, SSE stub.
+from contextlib import asynccontextmanager
+from pathlib import Path
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from backend.api import apps, claude, gamification, projects, search, tags, tasks, todo, tokens
 from backend.core.config import Settings, get_settings
 
 PROBLEM_JSON = "application/problem+json"
+FRONTEND_DIR = Path(__file__).resolve().parents[1] / "frontend"
 
 
 def problem(status: int, title: str, detail: str | None = None, **extra) -> JSONResponse:
@@ -56,6 +61,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.exception_handler(Exception)
     async def unhandled_error(request: Request, exc: Exception):
         return problem(500, "Internal Server Error", instance=request.url.path)
+
+    @app.get("/", include_in_schema=False)
+    def landing() -> RedirectResponse:
+        return RedirectResponse("/apps.html")
+
+    # Mounted at startup so it is the last route: /api routes (including any added
+    # after create_app) keep precedence, and index.html stays reachable.
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        if FRONTEND_DIR.is_dir():
+            app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
+        yield
+
+    app.router.lifespan_context = lifespan
 
     return app
 
