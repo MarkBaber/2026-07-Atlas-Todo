@@ -1,3 +1,11 @@
+# Build stage only (discarded): compiles the Svelte SPA (ADR-003). No Node at runtime.
+FROM node:22-slim AS web
+WORKDIR /web
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -13,6 +21,7 @@ RUN pip install -r requirements.txt \
 
 COPY backend ./backend
 COPY frontend ./frontend
+COPY --from=web /web/dist ./frontend/dist
 COPY contracts ./contracts
 # /app/data is the state volume at runtime, so the catalogue lives elsewhere.
 COPY data/app_catalog.toml ./catalog/app_catalog.toml

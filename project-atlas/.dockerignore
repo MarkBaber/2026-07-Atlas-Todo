@@ -13,3 +13,7 @@ deploy/
 data/*
 !data/app_catalog.toml
 *.db
+frontend/node_modules/
+frontend/dist/
+frontend/test-results/
+frontend/e2e/
