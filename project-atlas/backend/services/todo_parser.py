@@ -28,6 +28,43 @@ class TodoItem:
         return (self.heading_path, " ".join(self.text.lower().split()))
 
 
+@dataclass(frozen=True)
+class TaskOp:
+    op: str  # create | complete | reopen | update | archive
+    key: tuple
+    item: TodoItem  # new item (or the vanished one for archive)
+
+
+def _keyed(items: list[TodoItem]) -> dict[tuple, TodoItem]:
+    seen: dict[tuple, int] = {}
+    out: dict[tuple, TodoItem] = {}
+    for it in items:
+        n = seen.get(it.key, 0)
+        seen[it.key] = n + 1
+        out[(*it.key, n)] = it  # nth duplicate of the same key stays distinct
+    return out
+
+
+def diff(old: list[TodoItem], new: list[TodoItem]) -> list[TaskOp]:
+    """Pure diff of two parses of one file (identity key, architecture.md §11).
+
+    Removed items map to `archive` (never delete; conflict/archive path, §13).
+    """
+    o, n = _keyed(old), _keyed(new)
+    ops: list[TaskOp] = []
+    for k, it in n.items():
+        prev = o.get(k)
+        if prev is None:
+            ops.append(TaskOp("create", k, it))
+            continue
+        if prev.checked != it.checked:
+            ops.append(TaskOp("complete" if it.checked else "reopen", k, it))
+        if (prev.tags, prev.priority, prev.body) != (it.tags, it.priority, it.body):
+            ops.append(TaskOp("update", k, it))
+    ops.extend(TaskOp("archive", k, it) for k, it in o.items() if k not in n)
+    return ops
+
+
 def _indent_width(s: str) -> int:
     return len(s.expandtabs(4))
 
