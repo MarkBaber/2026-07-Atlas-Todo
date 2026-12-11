@@ -21,11 +21,10 @@ pytest:
   script:
     - uv run --no-project --directory project-atlas --with-requirements requirements.txt python -B -m pytest -q -p no:cacheprovider
 
-# New JS jobs (ADR-003). allow_failure until it is confirmed the runner host has
-# Node >= 22 (shell executor, user tau); then flip and drop allow_failure.
+# JS jobs (ADR-003). The runner is a shell executor running as the same user and host
+# as development (user tau, Node 22 in ~/.local/bin), so no allow_failure.
 web:
   stage: test
-  allow_failure: true
   before_script:
     - export PATH="$HOME/.local/bin:$PATH"
     - node --version
@@ -36,6 +35,27 @@ web:
     - npm run check
     - npm run build
     - npm test
+
+# Playwright against a live uvicorn (SIM_MODE, seeded DB: frontend/e2e/serve_e2e.py).
+# Chromium installs into ~/.cache/ms-playwright (no sudo; a no-op when already cached).
+e2e:
+  stage: test
+  retry: 1
+  before_script:
+    - export PATH="$HOME/.local/bin:$PATH"
+    - node --version
+  script:
+    - cd project-atlas/frontend
+    - npm ci
+    - npm run build
+    - npx playwright install chromium
+    - export ATLAS_E2E_PORT=$((20000 + CI_JOB_ID % 10000))
+    - npx playwright test
+  artifacts:
+    when: on_failure
+    expire_in: 1 week
+    paths:
+      - project-atlas/frontend/test-results/
 
 include:
   - project: catana/homelab
