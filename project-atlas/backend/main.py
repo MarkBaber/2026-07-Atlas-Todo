@@ -68,7 +68,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/", include_in_schema=False)
     def landing() -> RedirectResponse:
-        return RedirectResponse("/apps.html")
+        # The SPA (ADR-003) is the front door; the legacy pages stay reachable at their
+        # own URLs (/apps.html, /index.html) and are the fallback when dist/ is not built.
+        return RedirectResponse("/app/" if SPA_DIR.is_dir() else "/apps.html")
 
     # Mounted at startup so it is the last route: /api routes (including any added
     # after create_app) keep precedence, and index.html stays reachable.
