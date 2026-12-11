@@ -8,7 +8,7 @@ describe('App shell', () => {
       value: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
     });
     render(App);
-    expect(screen.getByText('Atlas', { selector: 'a' })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Atlas$/ })).toBeInTheDocument();
     await fireEvent.click(screen.getByTestId('theme-toggle')); // system -> light
     await fireEvent.click(screen.getByTestId('theme-toggle')); // -> dark
     expect(document.documentElement.classList.contains('dark')).toBe(true);

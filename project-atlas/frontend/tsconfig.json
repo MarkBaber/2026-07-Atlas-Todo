@@ -6,7 +6,8 @@
     "moduleResolution": "bundler",
     "types": ["node", "vite/client", "vitest/globals", "@testing-library/jest-dom"],
     "noEmit": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "paths": { "$lib": ["./spa/src/lib"], "$lib/*": ["./spa/src/lib/*"] }
   },
   "include": ["spa/src/**/*.ts", "spa/src/**/*.svelte", "vite.config.ts"]
 }

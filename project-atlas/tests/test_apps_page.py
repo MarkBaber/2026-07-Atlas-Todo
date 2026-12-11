@@ -18,11 +18,28 @@ def client():
         yield c
 
 
-def test_root_leads_to_apps_page(client):
+def test_root_falls_back_to_legacy_apps_page_without_spa_build(client, monkeypatch, tmp_path):
+    monkeypatch.setattr("backend.main.SPA_DIR", tmp_path / "missing")
     r = client.get("/", follow_redirects=True)
     assert r.status_code == 200
     assert "static/js/apps.js" in r.text
     assert r.url.path == "/apps.html"
+
+
+def test_root_redirects_to_spa_when_built(monkeypatch, tmp_path):
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "index.html").write_text("<!doctype html><title>spa</title>")
+    monkeypatch.setattr("backend.main.SPA_DIR", dist)
+    settings = Settings(SIM_MODE=True, ANTHROPIC_API_KEY="", _env_file=None)
+    with TestClient(create_app(settings), raise_server_exceptions=False) as c:
+        r = c.get("/", follow_redirects=False)
+        assert r.status_code in (302, 307)
+        assert r.headers["location"] == "/app/"
+        assert "spa" in c.get("/app/").text
+        # legacy pages stay reachable under their own URLs
+        assert "static/js/apps.js" in c.get("/apps.html").text
+        assert c.get("/index.html").status_code == 200
 
 
 def test_page_script_and_index_are_served(client):
